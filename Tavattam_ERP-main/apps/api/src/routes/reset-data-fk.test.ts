@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  getResettableSchemaTables, getUnclassifiedSchemaTables, RESET_DEFAULT_TABLES, VERIFIED_INTERNAL_TABLES, VERIFIED_OPERATIONAL_TABLES, VERIFIED_SYSTEM_TABLES,
+  getResettableSchemaTables, getUnclassifiedSchemaTables, PROTECTED_BOQ_TABLES, PROTECTED_RESET_TABLES, RESET_DEFAULT_TABLES, VERIFIED_INTERNAL_TABLES, VERIFIED_OPERATIONAL_TABLES, VERIFIED_SYSTEM_TABLES,
 } from "../services/erp-reset-registry";
 
 describe("ERP reset schema registry", () => {
@@ -20,7 +20,7 @@ describe("ERP reset schema registry", () => {
       const ormTables = Array.from(source.matchAll(/sqliteTable\(\s*["']([^"']+)["']/g), match => match[1]!);
       expect(getUnclassifiedSchemaTables([...current, ...ormTables])).toEqual([]);
       for (const table of new Set([...current, ...ormTables].filter(name => !name.startsWith("sqlite_")))) {
-        expect([VERIFIED_SYSTEM_TABLES, VERIFIED_OPERATIONAL_TABLES, RESET_DEFAULT_TABLES, VERIFIED_INTERNAL_TABLES]
+        expect([VERIFIED_SYSTEM_TABLES, VERIFIED_OPERATIONAL_TABLES, RESET_DEFAULT_TABLES, VERIFIED_INTERNAL_TABLES, PROTECTED_BOQ_TABLES]
           .filter(group => group.has(table)), table).toHaveLength(1);
       }
     } finally {
@@ -37,5 +37,20 @@ describe("ERP reset schema registry", () => {
     const tables = ["future_attendance_events", "Plan", "users", "d1_migrations", "erp_reset_jobs", "_cf_KV", "sqlite_sequence"];
     expect(getResettableSchemaTables(tables)).toEqual(["future_attendance_events"]);
     expect(getUnclassifiedSchemaTables(tables)).toEqual([]);
+  });
+
+  it("protects BOQ menu configuration and library values from Reset Data", () => {
+    const boqTables = [
+      "boq_templates",
+      "boq_template_items",
+      "boq_custom_library_items",
+      "boq_estimate_versions",
+      "boq_estimates",
+      "boq_sections",
+      "boq_items",
+      "boq_measurements",
+    ];
+    expect(getResettableSchemaTables(boqTables)).toEqual([]);
+    expect(boqTables.every((table) => PROTECTED_RESET_TABLES.has(table))).toBe(true);
   });
 });
