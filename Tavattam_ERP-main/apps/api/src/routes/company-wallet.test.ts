@@ -29,6 +29,38 @@ const fundingEndpoint = "/api/admin/company-wallet/funding";
 const balanceEndpoint = "/api/admin/company-wallet";
 const passbookEndpoint = "/api/employee-money-management/wallet-passbook";
 
+it("recreates a missing Company Wallet idempotently without changing an existing balance", async () => {
+  const env = walletTestEnv(true);
+  const db = env.DB.raw;
+  const owner = await createAuthenticatedSession(env, "OWNER");
+  const client = await createAuthenticatedSession(env, "CLIENT");
+
+  db.prepare("DELETE FROM financial_accounts WHERE id='company-funds'").run();
+  const unauthorized = await app.request(balanceEndpoint, { headers: client.headers }, env);
+  expect(unauthorized.status).toBe(403);
+  expect(db.prepare("SELECT COUNT(*) AS count FROM financial_accounts WHERE id='company-funds'").get()).toEqual({ count: 0 });
+
+  const concurrentReads = await Promise.all(
+    Array.from({ length: 8 }, () => app.request(balanceEndpoint, { headers: owner.headers }, env)),
+  );
+  expect(concurrentReads.every((response) => response.status === 200)).toBe(true);
+  expect(db.prepare("SELECT COUNT(*) AS count FROM financial_accounts WHERE id='company-funds'").get()).toEqual({ count: 1 });
+
+  const restored = await app.request(balanceEndpoint, { headers: owner.headers }, env);
+  expect(restored.status).toBe(200);
+  expect(await restored.json()).toMatchObject({
+    availableBalancePaise: 0,
+    reservedBalancePaise: 0,
+    accountAvailable: true,
+  });
+  expect(db.prepare("SELECT COUNT(*) AS count FROM financial_accounts WHERE id='company-funds'").get()).toEqual({ count: 1 });
+
+  db.prepare("UPDATE financial_accounts SET available_paise=12500, reserved_paise=700 WHERE id='company-funds'").run();
+  const existing = await app.request(balanceEndpoint, { headers: owner.headers }, env);
+  expect(await existing.json()).toMatchObject({ availableBalancePaise: 12500, reservedBalancePaise: 700, accountAvailable: true });
+  expect(db.prepare("SELECT COUNT(*) AS count FROM financial_accounts WHERE project_id IS NULL AND holder_type='COMPANY'").get()).toEqual({ count: 1 });
+});
+
 it("credits only the common wallet, deduplicates postings, and preserves custody and legacy balances", async () => {
   const env = walletTestEnv();
   const superAdmin = await createAuthenticatedSession(env, "SUPER_ADMIN");

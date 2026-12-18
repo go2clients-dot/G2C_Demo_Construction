@@ -27,7 +27,26 @@ export function requireOperationalWalletActor(user: Pick<AuthUser, "role">, cano
 
 type CompanyWalletAccount = { id: string; availablePaise: number; reservedPaise: number };
 
-export function readCompanyWallet(db: D1Database) {
+/**
+ * Restore the canonical zero-balance wallet only when it is absent.
+ *
+ * The account is created by the historical wallet migration, but a data reset
+ * can remove all financial accounts. This insert is deliberately idempotent:
+ * it never updates an existing balance, reservation, or transaction history.
+ */
+export async function ensureCompanyWallet(db: D1Database) {
+  // Legacy project-scoped installations do not support a global account.
+  // The consolidation table is the existing marker for the common-wallet
+  // schema and keeps those installations on their established path.
+  if (!await hasCommonEmployeeWallets(db)) return;
+  await db.prepare(`INSERT INTO financial_accounts
+      (id, project_id, holder_type, holder_employee_id, name, available_paise, reserved_paise)
+    VALUES (?, NULL, 'COMPANY', NULL, 'Company Wallet', 0, 0)
+    ON CONFLICT DO NOTHING`).bind(companyWalletAccountId).run();
+}
+
+export async function readCompanyWallet(db: D1Database) {
+  await ensureCompanyWallet(db);
   return db.prepare(`SELECT id, available_paise AS availablePaise, reserved_paise AS reservedPaise
     FROM financial_accounts WHERE ${companyWalletAccountFilter}`)
     .bind(companyWalletAccountId).first<CompanyWalletAccount>();
