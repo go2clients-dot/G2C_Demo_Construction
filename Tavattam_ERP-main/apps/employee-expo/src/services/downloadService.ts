@@ -1,4 +1,4 @@
-// G2C Tavattam automated CI/CD verification.
+// G2C Demo Construction mobile download handling.
 import * as FileSystem from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { Alert } from "react-native";
@@ -51,7 +51,7 @@ export async function handleDataUrlDownload(
     const isAvailable = await Sharing.isAvailableAsync();
     if (isAvailable) {
       await Sharing.shareAsync(fileUri, {
-        dialogTitle: `G2C Tavattam - ${safeName}`,
+        dialogTitle: `G2C Demo Construction - ${safeName}`,
         mimeType: getMimeTypeFromFilename(safeName),
       });
       return true;
@@ -100,7 +100,7 @@ export async function handleRemoteFileDownload(
     const isAvailable = await Sharing.isAvailableAsync();
     if (isAvailable) {
       await Sharing.shareAsync(downloadRes.uri, {
-        dialogTitle: `G2C Tavattam - ${safeName}`,
+        dialogTitle: `G2C Demo Construction - ${safeName}`,
         mimeType: getMimeTypeFromFilename(safeName),
       });
       return true;

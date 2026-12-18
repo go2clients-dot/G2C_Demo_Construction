@@ -51,7 +51,7 @@ export const MandatoryUpdateScreen: React.FC<MandatoryUpdateScreenProps> = ({
 
         <Text style={styles.title}>Update Required</Text>
         <Text style={styles.description}>
-          A new version of G2C Tavattam is available. Please update to continue using the application.
+          A new version of G2C Demo Construction is available. Please update to continue using the application.
         </Text>
 
         <View style={styles.versionBox}>

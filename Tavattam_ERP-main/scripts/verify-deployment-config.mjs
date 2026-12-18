@@ -112,26 +112,29 @@ for (const [file, branch, channel] of [
   ["preview-mobile.yml", "dev", "preview"],
 ]) {
   const easWorkflow = readFileSync(resolve("apps/employee-expo/.eas/workflows", file), "utf8");
-  if (!/^\s*push:/m.test(easWorkflow)) fail(`${file} must have an automatic push trigger`);
-  if (!new RegExp(`branches:\\s*\\[${branch}\\]`).test(easWorkflow)) fail(`${file} must trigger only from ${branch}`);
+  if (file === "production-mobile.yml") {
+    if (!/^\s*push:/m.test(easWorkflow)) fail(`${file} must have a push trigger`);
+    if (!new RegExp(`branches:\\s*\\[${branch}\\]`).test(easWorkflow)) fail(`${file} must trigger only from ${branch}`);
+    if (!/type: fingerprint/.test(easWorkflow) || !/type: get-build/.test(easWorkflow)) fail(`${file} must fingerprint and look up a compatible production build`);
+    if (/type: build|stage_native_apk|release\/upload/.test(easWorkflow)) fail(`${file} must not build or stage APKs automatically`);
+    if (!/app_identifier:\s*com\.go2clients\.democonstruction/.test(easWorkflow)) fail(`${file} must validate the G2C Android package`);
+    if (!/runtime_version:\s*1\.0\.0/.test(easWorkflow)) fail(`${file} must validate the distributed runtime version`);
+  } else if (!/^\s*workflow_dispatch:/m.test(easWorkflow)) {
+    fail(`${file} must remain manually triggered`);
+  }
   if (!/type: update/.test(easWorkflow)) fail(`${file} must publish an EAS OTA update`);
   if (!new RegExp(`channel:\\s*${channel}`).test(easWorkflow)) fail(`${file} must publish only to the ${channel} channel`);
-  if (/type: build|stage_native_apk|release\/upload/.test(easWorkflow)) {
-    fail(`${file} must not build or stage APKs automatically`);
-  }
 }
 const productionMobile = readFileSync(resolve("apps/employee-expo/.eas/workflows/production-mobile.yml"), "utf8");
-if (!/needs\.classify\.outputs\.mode/.test(productionMobile)) {
-  fail("production-mobile.yml must declare and honor the mobile classification decision");
-}
 if (!/type: update/.test(productionMobile) || /type: build|stage_native_apk|release\/upload/.test(productionMobile)) {
-  fail("production-mobile.yml must publish compatible OTA updates without automatic APK builds or release staging");
+  fail("production-mobile.yml must retain only the compatible OTA path without APK builds or release staging");
 }
 const expoConfig = JSON.parse(readFileSync(resolve("apps/employee-expo/app.json"), "utf8")).expo;
 assertEqual(expoConfig.owner, "go2clients-app", "Expo owner");
-assertEqual(expoConfig.slug, "tavattam-tracking", "Expo slug");
-assertEqual(expoConfig.extra?.eas?.projectId, "e5919f27-a970-4f0d-9f09-616d4b57e974", "Expo project ID");
-assertEqual(expoConfig.android?.package, "com.tavattam.erp.tracking", "production Android package");
+assertEqual(expoConfig.slug, "g2c-demo-construction", "Expo slug");
+assertEqual(expoConfig.extra?.eas?.projectId, "3d730a7a-ac3e-4d2e-bef6-c4099b717c6f", "Expo project ID");
+assertEqual(expoConfig.updates?.url, "https://u.expo.dev/3d730a7a-ac3e-4d2e-bef6-c4099b717c6f", "Expo Updates URL");
+assertEqual(expoConfig.android?.package, "com.go2clients.democonstruction", "production Android package");
 
 console.log(
   `Verified ${branch} -> ${target.apiWorker}, then ${target.webWorker}; D1 ${target.databaseName}; R2 ${target.sourceBucket}; origin ${target.webUrl}`,

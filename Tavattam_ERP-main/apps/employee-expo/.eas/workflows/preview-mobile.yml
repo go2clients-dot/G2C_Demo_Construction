@@ -1,23 +1,7 @@
 name: Publish testing OTA update
 
 on:
-  push:
-    branches: [dev]
-    paths:
-      - "apps/employee-expo/src/**"
-      - "apps/employee-expo/App.tsx"
-      - "apps/employee-expo/index.js"
-      - "apps/employee-expo/app.json"
-      - "apps/employee-expo/app.config.ts"
-      - "apps/employee-expo/eas.json"
-      - "apps/employee-expo/package.json"
-      - "apps/employee-expo/package-lock.json"
-      - "apps/employee-expo/assets/**"
-      - "apps/employee-expo/.eas/workflows/**"
-      - "packages/shared/src/**"
-      - "packages/shared/package.json"
-      - "package.json"
-      - "package-lock.json"
+  workflow_dispatch:
 concurrency:
   group: preview-mobile-${{ github.ref_name }}
   cancel_in_progress: false

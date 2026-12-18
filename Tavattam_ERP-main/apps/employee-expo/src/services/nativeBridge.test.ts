@@ -243,7 +243,7 @@ describe("Native Bridge Security & Origin Validation", () => {
       expect(preventDefault).toHaveBeenCalled();
       const fileUri = `file:///mock-cache/${filename}`;
       await vi.waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalledWith(fileUri, {
-        dialogTitle: `G2C Tavattam - ${filename}`,
+        dialogTitle: `G2C Demo Construction - ${filename}`,
         mimeType: "application/pdf",
       }));
       expect(FileSystem.writeAsStringAsync).toHaveBeenCalledWith(fileUri, base64, { encoding: "base64" });
@@ -348,7 +348,7 @@ describe("Native Bridge Security & Origin Validation", () => {
       expect(DEV_WEB_URL).toBe(
         "https://g2c-demo-construction-dev.go2clients.workers.dev"
       );
-      expect(PROD_WEB_URL).toBe("https://erp.tavattam.com");
+      expect(PROD_WEB_URL).toBe("https://demo.go2clients.com");
     });
   });
 });

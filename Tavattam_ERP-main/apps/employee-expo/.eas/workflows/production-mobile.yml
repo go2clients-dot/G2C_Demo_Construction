@@ -1,67 +1,48 @@
-name: Publish production OTA update
+name: Publish compatible production Android OTA
 
 on:
   push:
     branches: [main]
-    paths:
-      - "apps/employee-expo/src/**"
-      - "apps/employee-expo/App.tsx"
-      - "apps/employee-expo/index.js"
-      - "apps/employee-expo/app.json"
-      - "apps/employee-expo/app.config.ts"
-      - "apps/employee-expo/eas.json"
-      - "apps/employee-expo/package.json"
-      - "apps/employee-expo/package-lock.json"
-      - "apps/employee-expo/assets/**"
-      - "apps/employee-expo/.eas/workflows/**"
-      - "packages/shared/src/**"
-      - "packages/shared/package.json"
-      - "package.json"
-      - "package-lock.json"
+
 concurrency:
-  group: production-mobile-${{ github.ref_name }}
+  group: production-android-ota-${{ github.ref }}
   cancel_in_progress: false
+  queue: max
 
 jobs:
-  classify:
-    name: Check production OTA compatibility
-    outputs:
-      mode: ${{ steps.decision.outputs.mode }}
-    env:
-      BASE_SHA: ${{ github.event.before }}
-      HEAD_SHA: ${{ github.sha }}
-    steps:
-      - uses: eas/checkout
-      - id: decision
-        name: Detect native changes
-        run: |
-          set -euo pipefail
-          cd ../..
-          BASE="${BASE_SHA}"
-          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
-            BASE=$(git rev-parse HEAD^ 2>/dev/null || git rev-parse HEAD)
-          else
-            git fetch --no-tags --depth=1 origin "$BASE"
-          fi
-          DECISION=$(node scripts/detect-mobile-native-change.mjs --base "$BASE" --head "$HEAD_SHA")
-          MODE=$(printf '%s' "$DECISION" | node -e 'let t="";process.stdin.on("data",c=>t+=c);process.stdin.on("end",()=>{const d=JSON.parse(t);process.stdout.write(d.nativeChanged ? "native" : (d.otaCompatible ? "ota" : "skip"));})')
-          echo "$DECISION"
-          set-output mode "$MODE"
+  fingerprint:
+    name: Fingerprint production native configuration
+    type: fingerprint
+    environment: production
+
+  get_android_build:
+    name: Find distributed production Android APK
+    needs: [fingerprint]
+    type: get-build
+    params:
+      platform: android
+      profile: production
+      distribution: store
+      channel: production
+      app_identifier: com.go2clients.democonstruction
+      app_version: 1.0.0
+      runtime_version: 1.0.0
+      fingerprint_hash: ${{ needs.fingerprint.outputs.android_fingerprint_hash }}
 
   publish_ota:
-    name: Publish production OTA
-    needs: [classify]
-    if: ${{ needs.classify.outputs.mode == 'ota' }}
+    name: Publish compatible Android production OTA
+    needs: [get_android_build]
+    if: ${{ needs.get_android_build.outputs.build_id }}
     type: update
     environment: production
     params:
       platform: android
       channel: production
-      message: "Compatible production OTA update for ${{ github.sha }}"
+      message: "Compatible Android production OTA for ${{ github.sha }}"
 
   native_change_notice:
     name: Report APK requirement
-    needs: [classify]
-    if: ${{ needs.classify.outputs.mode == 'native' }}
+    needs: [get_android_build]
+    if: ${{ !needs.get_android_build.outputs.build_id }}
     steps:
-      - run: echo "Native Expo changes detected. No OTA or APK build was started; a manual compatible Android build is required."
+      - run: echo "No distributed production APK matches the current native fingerprint, package, runtime, and production channel. OTA publication was blocked; a new compatible APK is required."

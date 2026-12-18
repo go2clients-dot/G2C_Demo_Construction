@@ -323,7 +323,7 @@ function configureProvider(state: TrackingState, interval: number) {
     ...(state.grant.captureIntervalSeconds !== undefined && { pausesUpdatesAutomatically: false }),
     showsBackgroundLocationIndicator: true,
     foregroundService: {
-      notificationTitle: "G2C Tavattam",
+      notificationTitle: "G2C Demo Construction",
       notificationBody: "Live location tracking is active during your work session.",
       notificationColor: "#345CF4",
       killServiceOnDestroy: false,
@@ -433,7 +433,7 @@ export function acceptMobileTrackingGrant(raw: unknown, nativeConsent?: NativeCo
   });
 }
 
-const disclosure = "G2C Tavattam records your location in the background during this authorized attendance session. Company administrators and authorized project managers can view the route history. You can turn off location permission in device settings.";
+const disclosure = "G2C Demo Construction records your location in the background during this authorized attendance session. Company administrators and authorized project managers can view the route history. You can turn off location permission in device settings.";
 
 function showDisclosure(expectedGeneration: number, sessionId: string) {
   if (AppState.currentState !== "active" || generation !== expectedGeneration) return;
@@ -787,7 +787,7 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(LOCATION_BACKGR
         report(stoppedLabel(result), false);
       } else {
         await saveState(state);
-        report("Location authorization expired. Open G2C Tavattam to resume tracking.", false, true);
+        report("Location authorization expired. Open G2C Demo Construction to resume tracking.", false, true);
       }
       return;
     }

@@ -11,16 +11,16 @@ export default ({ config }: ConfigContext): ExpoConfig => {
 
   return {
     ...config,
-    name: "G2C Tavattam",
-    slug: config.slug ?? "tavattam-tracking",
-    scheme: isTesting ? "tavattamtrackingdev" : "tavattamtracking",
+    name: "G2C Demo Construction",
+    slug: "g2c-demo-construction",
+    scheme: isTesting ? "g2cdemoconstructiondev" : "g2cdemoconstruction",
     ios: {
       ...config.ios,
-      bundleIdentifier: isTesting ? "com.go2clients.construction.dev" : "com.go2clients.construction",
+      bundleIdentifier: isTesting ? "com.go2clients.democonstruction.dev" : "com.go2clients.democonstruction",
     },
     android: {
       ...config.android,
-      package: isTesting ? "com.go2clients.construction.dev" : "com.tavattam.erp.tracking",
+      package: isTesting ? "com.go2clients.democonstruction.dev" : "com.go2clients.democonstruction",
     },
   };
 };

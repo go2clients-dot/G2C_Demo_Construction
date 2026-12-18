@@ -75,7 +75,7 @@ export default function App() {
     );
   }
 
-  // Load the hosted Tavattam ERP application inside the native shell.
+  // Load the hosted G2C Demo Construction application inside the native shell.
   return (
     <View style={styles.container}>
       <WebViewScreen />

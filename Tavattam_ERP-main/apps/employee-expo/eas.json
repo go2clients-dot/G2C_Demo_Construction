@@ -20,7 +20,7 @@
     "preview": {
       "distribution": "internal",
       "channel": "preview",
-      "autoIncrement": true,
+      "autoIncrement": false,
       "android": {
         "buildType": "apk"
       },
@@ -32,14 +32,14 @@
     },
     "production": {
       "channel": "production",
-      "autoIncrement": true,
+      "autoIncrement": false,
       "android": {
         "buildType": "apk"
       },
       "env": {
         "APP_ENV": "production",
-        "EXPO_PUBLIC_API_URL": "https://erp.tavattam.com/api",
-        "EXPO_PUBLIC_WEB_URL": "https://erp.tavattam.com"
+        "EXPO_PUBLIC_API_URL": "https://demo.go2clients.com/api",
+        "EXPO_PUBLIC_WEB_URL": "https://demo.go2clients.com"
       }
     },
     "production-bundle": {
@@ -49,8 +49,8 @@
       },
       "env": {
         "APP_ENV": "production",
-        "EXPO_PUBLIC_API_URL": "https://erp.tavattam.com/api",
-        "EXPO_PUBLIC_WEB_URL": "https://erp.tavattam.com"
+        "EXPO_PUBLIC_API_URL": "https://demo.go2clients.com/api",
+        "EXPO_PUBLIC_WEB_URL": "https://demo.go2clients.com"
       }
     }
   },

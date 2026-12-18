@@ -12,7 +12,7 @@ interface InterruptionBannerProps {
 }
 
 export const INTERRUPTION_MESSAGE =
-  "Location tracking is interrupted. Your device is not currently sending GPS updates to G2C Tavattam. Your daily movement route may be incomplete. Please enable location access to resume tracking during working hours.";
+  "Location tracking is interrupted. Your device is not currently sending GPS updates to G2C Demo Construction. Your daily movement route may be incomplete. Please enable location access to resume tracking during working hours.";
 
 export function InterruptionBanner({ onDismiss }: InterruptionBannerProps) {
   const handleOpenSettings = async () => {

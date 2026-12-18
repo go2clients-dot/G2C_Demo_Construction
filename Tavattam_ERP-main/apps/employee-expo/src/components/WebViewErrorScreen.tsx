@@ -31,7 +31,7 @@ export function WebViewErrorScreen({
           <Text style={styles.title}>Connection Unavailable</Text>
 
           <Text style={styles.description}>
-            The application is unable to reach the G2C Tavattam server. Please
+            The application is unable to reach the G2C Demo Construction server. Please
             check your internet connection or Wi-Fi network and try again.
           </Text>
 
@@ -60,7 +60,7 @@ export function WebViewErrorScreen({
         </View>
 
         <Text style={styles.footerText}>
-          G2C Tavattam • Construction Management System
+          G2C Demo Construction • Construction Management System
         </Text>
       </View>
     </SafeAreaView>

@@ -1,9 +1,9 @@
 {
   "expo": {
-    "name": "G2C Tavattam",
-    "slug": "tavattam-tracking",
-    "scheme": "tavattamtracking",
-    "version": "1.2.7",
+    "name": "G2C Demo Construction",
+    "slug": "g2c-demo-construction",
+    "scheme": "g2cdemoconstruction",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -16,22 +16,22 @@
       "policy": "appVersion"
     },
     "updates": {
-      "url": "https://u.expo.dev/e5919f27-a970-4f0d-9f09-616d4b57e974",
+      "url": "https://u.expo.dev/3d730a7a-ac3e-4d2e-bef6-c4099b717c6f",
       "checkAutomatically": "ON_LOAD"
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.go2clients.construction",
+      "bundleIdentifier": "com.go2clients.democonstruction",
       "infoPlist": {
-        "NSCameraUsageDescription": "Allow Tavattam to capture attendance verification photos.",
+        "NSCameraUsageDescription": "Allow G2C Demo Construction to capture attendance verification photos.",
         "UIBackgroundModes": [
           "location"
         ]
       }
     },
     "android": {
-      "package": "com.tavattam.erp.tracking",
-      "versionCode": 14,
+      "package": "com.go2clients.democonstruction",
+      "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#FFFFFF"
@@ -49,8 +49,8 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "Allow Tavattam to record your location in the background during an authorized attendance session.",
-          "locationWhenInUsePermission": "Allow Tavattam to capture your location for attendance and authorized shift tracking.",
+          "locationAlwaysAndWhenInUsePermission": "Allow G2C Demo Construction to record your location in the background during an authorized attendance session.",
+          "locationWhenInUsePermission": "Allow G2C Demo Construction to capture your location for attendance and authorized shift tracking.",
           "isIosBackgroundLocationEnabled": true,
           "isAndroidBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true
@@ -67,7 +67,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow Tavattam to capture attendance verification photos.",
+          "cameraPermission": "Allow G2C Demo Construction to capture attendance verification photos.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
@@ -75,15 +75,17 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "Allow Tavattam to capture attendance verification photos.",
+          "cameraPermission": "Allow G2C Demo Construction to capture attendance verification photos.",
           "microphonePermission": false,
           "photosPermission": false
         }
       ]
     ],
     "extra": {
+      "webUrl": "https://demo.go2clients.com",
+      "apiUrl": "https://demo.go2clients.com/api",
       "eas": {
-        "projectId": "e5919f27-a970-4f0d-9f09-616d4b57e974"
+        "projectId": "3d730a7a-ac3e-4d2e-bef6-c4099b717c6f"
       }
     },
     "owner": "go2clients-app"

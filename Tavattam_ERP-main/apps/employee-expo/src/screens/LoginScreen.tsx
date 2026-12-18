@@ -84,7 +84,7 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
       onLoginSuccess(user);
     } catch (err: any) {
       setErrorMessage(
-        err?.message || "Connection error. Cannot reach G2C Tavattam API."
+        err?.message || "Connection error. Cannot reach G2C Demo Construction API."
       );
     } finally {
       setLoading(false);
@@ -107,14 +107,14 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
             />
             <Text style={styles.logoIcon}>📍</Text>
           </View>
-          <Text style={styles.appTitle}>G2C Tavattam</Text>
+          <Text style={styles.appTitle}>G2C Demo Construction</Text>
           <Text style={styles.tagline}>Employee GPS Field Route Recording</Text>
         </View>
 
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Employee Sign In</Text>
           <Text style={styles.cardSubtitle}>
-            Sign in with your G2C Tavattam employee credentials
+            Sign in with your G2C Demo Construction employee credentials
           </Text>
 
           {errorMessage && (
@@ -164,7 +164,7 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
         </View>
 
         <Text style={styles.footerText}>
-          Connected to G2C Tavattam Development API
+          Connected to G2C Demo Construction Development API
         </Text>
       </ScrollView>
     </KeyboardAvoidingView>
