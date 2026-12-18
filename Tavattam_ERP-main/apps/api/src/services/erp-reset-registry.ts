@@ -37,11 +37,6 @@ export const VERIFIED_OPERATIONAL_TABLES = new Set([
   "attendance_rules",
   "automated_attendance_payroll_sync",
   "automated_attendance_period_events",
-  "boq_estimate_versions",
-  "boq_estimates",
-  "boq_items",
-  "boq_measurements",
-  "boq_sections",
   "client_payment_submissions",
   "client_permission_reconciliations",
   "client_portal_permissions",
@@ -178,6 +173,11 @@ export const PROTECTED_BOQ_TABLES = new Set([
   "boq_templates",
   "boq_template_items",
   "boq_custom_library_items",
+  "boq_estimate_versions",
+  "boq_estimates",
+  "boq_sections",
+  "boq_items",
+  "boq_measurements",
 ]);
 
 export const PROTECTED_RESET_TABLES = new Set([
