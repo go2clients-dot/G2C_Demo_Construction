@@ -98,6 +98,9 @@ adminRoutes.get("/dashboard", requireModule("dashboard"), requirePermission("rep
   const startOfMonthIso = formatDateIso(year, month, 1);
   const lastDayOfMonth = new Date(year, month, 0).getDate();
   const endOfMonthIso = formatDateIso(year, month, lastDayOfMonth);
+  const ownerCompanyWallet = walletEnabled && user.role === "OWNER"
+    ? await getCompanyWalletBalance(db)
+    : null;
 
   const statements = {
     projectsSummary: db.prepare(`
@@ -266,7 +269,9 @@ adminRoutes.get("/dashboard", requireModule("dashboard"), requirePermission("rep
   let pendingPayments = { clientReceivablesPaise: 0, vendorPayablesPaise: 0 };
 
   if (hasStandard) {
-    companyWalletBalancePaise = Number(first("wallet")?.totalUnallocated ?? 0);
+    companyWalletBalancePaise = ownerCompanyWallet
+      ? ownerCompanyWallet.availableBalancePaise
+      : Number(first("wallet")?.totalUnallocated ?? 0);
     projectFundUtilization = (dashboardRows.get("projectFunds") ?? []).map((row) => {
       const allocated = Number(row.allocatedPaise || 0);
       const utilized = Number(row.utilizedPaise || 0);
