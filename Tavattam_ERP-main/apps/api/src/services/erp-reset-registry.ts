@@ -17,8 +17,6 @@ export const VERIFIED_SYSTEM_TABLES = new Set([
 export const RESET_DEFAULT_TABLES = new Set([
   "attendance_settings",
   "automated_attendance_no_show_cursor",
-  "boq_template_items",
-  "boq_templates",
   "employee_tracking_settings",
   "employee_salary_plan_transitions",
   "expense_types",
@@ -39,7 +37,6 @@ export const VERIFIED_OPERATIONAL_TABLES = new Set([
   "attendance_rules",
   "automated_attendance_payroll_sync",
   "automated_attendance_period_events",
-  "boq_custom_library_items",
   "boq_estimate_versions",
   "boq_estimates",
   "boq_items",
@@ -177,6 +174,12 @@ export const VERIFIED_INTERNAL_TABLES = new Set(["_cf_KV", "_cf_METADATA"]);
 // initiating Super Admin survives.  Plan data and the reset/migration
 // bookkeeping are intentionally preserved. Historical plan-change jobs are
 // resettable metadata and are handled as a separate safe infrastructure set.
+export const PROTECTED_BOQ_TABLES = new Set([
+  "boq_templates",
+  "boq_template_items",
+  "boq_custom_library_items",
+]);
+
 export const PROTECTED_RESET_TABLES = new Set([
   "Plan",
   "d1_migrations",
@@ -184,6 +187,10 @@ export const PROTECTED_RESET_TABLES = new Set([
   "erp_restore_guard",
   "security_audit_logs",
   "users",
+  // BOQ menu configuration and library values are reusable system data. The
+  // Reset Data action must preserve them while clearing estimates and other
+  // operational records.
+  ...PROTECTED_BOQ_TABLES,
   ...VERIFIED_INTERNAL_TABLES,
 ]);
 
