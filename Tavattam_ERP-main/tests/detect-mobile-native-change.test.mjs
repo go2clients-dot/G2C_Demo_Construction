@@ -21,20 +21,20 @@ function fixture() {
   writeFileSync(join(repo, "apps/employee-expo/eas.json"), JSON.stringify({
     build: {
       preview: { channel: "preview", env: {
-        EXPO_PUBLIC_API_URL: "https://tavattam-erp-api-dev.paperoffice.workers.dev/api",
-        EXPO_PUBLIC_WEB_URL: "https://tavattam-erp-dev.paperoffice.workers.dev",
+        EXPO_PUBLIC_API_URL: "https://g2c-demo-construction-api-dev.go2clients.workers.dev/api",
+        EXPO_PUBLIC_WEB_URL: "https://g2c-demo-construction-dev.go2clients.workers.dev",
       } },
       production: { channel: "production", android: { buildType: "apk" }, env: {
-        EXPO_PUBLIC_API_URL: "https://tavattam-erp-api.paperoffice.workers.dev/api",
-        EXPO_PUBLIC_WEB_URL: "https://tavattam-erp.paperoffice.workers.dev",
+        EXPO_PUBLIC_API_URL: "https://g2c-demo-construction-api.go2clients.workers.dev/api",
+        EXPO_PUBLIC_WEB_URL: "https://g2c-demo-construction.go2clients.workers.dev",
       } },
     },
   }, null, 2));
   writeFileSync(join(repo, "apps/employee-expo/src/api/client.ts"), `
-export const DEV_API_URL = "https://tavattam-erp-api-dev.paperoffice.workers.dev/api";
-export const PROD_API_URL = "https://tavattam-erp-api.paperoffice.workers.dev/api";
-export const DEV_WEB_URL = "https://tavattam-erp-dev.paperoffice.workers.dev";
-export const PROD_WEB_URL = "https://tavattam-erp.paperoffice.workers.dev";
+export const DEV_API_URL = "https://g2c-demo-construction-api-dev.go2clients.workers.dev/api";
+export const PROD_API_URL = "https://g2c-demo-construction-api.go2clients.workers.dev/api";
+export const DEV_WEB_URL = "https://g2c-demo-construction-dev.go2clients.workers.dev";
+export const PROD_WEB_URL = "https://g2c-demo-construction.go2clients.workers.dev";
 `);
   writeFileSync(join(repo, "apps/employee-expo/app.json"), JSON.stringify({ expo: { version: "1.2.6" } }));
   git(repo, "add", ".");
@@ -63,7 +63,7 @@ test("allows matching frontend/API URL-only eas.json changes", () => {
     eas.build.production.env.EXPO_PUBLIC_API_URL = "https://erp.tavattam.com/api";
     eas.build.production.env.EXPO_PUBLIC_WEB_URL = "https://erp.tavattam.com";
     writeFileSync(easPath, JSON.stringify(eas, null, 2));
-    writeFileSync(clientPath, readFileSync(clientPath, "utf8").replaceAll("https://tavattam-erp-api.paperoffice.workers.dev/api", "https://erp.tavattam.com/api").replaceAll("https://tavattam-erp.paperoffice.workers.dev", "https://erp.tavattam.com"));
+    writeFileSync(clientPath, readFileSync(clientPath, "utf8").replaceAll("https://g2c-demo-construction-api.go2clients.workers.dev/api", "https://erp.example.invalid/api").replaceAll("https://g2c-demo-construction.go2clients.workers.dev", "https://erp.example.invalid"));
     const result = finish(repo);
     if (result.nativeChanged || !result.otaCompatible) throw new Error(JSON.stringify(result));
   } finally { rmSync(repo, { recursive: true, force: true }); }

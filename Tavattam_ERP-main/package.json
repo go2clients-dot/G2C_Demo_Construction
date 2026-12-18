@@ -42,7 +42,7 @@
     "admin:reset:dev": "tsx scripts/reset-dev-super-admin.ts",
     "admin:reset:prod": "tsx scripts/reset-prod-super-admin.ts",
     "setup:admin": "tsx scripts/setup-admin.ts",
-    "db:migrate:dev": "wrangler d1 migrations apply tavattam-erp-db-dev --env dev --remote --config apps/api/wrangler.jsonc",
+    "db:migrate:dev": "wrangler d1 migrations apply g2c-demo-construction-db-dev --env dev --remote --config apps/api/wrangler.jsonc",
     "db:migrate:prod": "node scripts/migrate-production.mjs"
   },
   "devDependencies": {

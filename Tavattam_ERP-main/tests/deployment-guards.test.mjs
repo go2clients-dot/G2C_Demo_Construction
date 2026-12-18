@@ -5,11 +5,11 @@ import { validateDeploymentRequest, validateMigrationCompatibility } from "../sc
 
 test("valid Workers Builds dev deployment passes account and branch guards", () => {
   const target = validateDeploymentRequest({ component: "api", environment: "dev", branch: "dev", accountId: ACCOUNT_ID });
-  assert.equal(target.apiWorker, "tavattam-erp-api-dev");
+  assert.equal(target.apiWorker, "g2c-demo-construction-api-dev");
 });
 
 test("incorrect account is rejected", () => {
-  assert.throws(() => validateDeploymentRequest({ component: "api", environment: "dev", branch: "dev", accountId: "59e886148cd47e39851b7157b02627f6" }), /Cloudflare account/);
+  assert.throws(() => validateDeploymentRequest({ component: "api", environment: "dev", branch: "dev", accountId: "00000000000000000000000000000000" }), /Cloudflare account/);
 });
 
 test("incorrect branch and environment combination is rejected", () => {

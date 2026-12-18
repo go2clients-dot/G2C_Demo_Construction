@@ -21,7 +21,7 @@ const ALLOWED_MESSAGE_TYPES = new Set([
   "FILE_DOWNLOAD_DATA",
 ]);
 const TRUSTED_WEB_ORIGINS = new Set([
-  "https://tavattam-erp-dev.paperoffice.workers.dev",
+  "https://g2c-demo-construction-dev.go2clients.workers.dev",
   "https://erp.tavattam.com",
 ]);
 

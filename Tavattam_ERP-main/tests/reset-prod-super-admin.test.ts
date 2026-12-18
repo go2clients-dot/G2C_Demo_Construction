@@ -34,14 +34,14 @@ describe("reset-prod-super-admin", () => {
     assert.throws(() => parseResetProdArgs(["--dev"]), /disallowed flag/i);
     assert.throws(() => parseResetProdArgs(["--password", "secret"]), /disallowed flag/i);
     assert.throws(() => parseResetProdArgs(["--email", "admin@tavattam.com"]), /forbidden target/i);
-    assert.throws(() => parseResetProdArgs(["tavattam-erp-db-dev"]), /forbidden target/i);
+    assert.throws(() => parseResetProdArgs(["g2c-demo-construction-db-dev"]), /forbidden target/i);
   });
 
   it("targets the verified production database", () => {
     const target = assertProdDatabaseTarget();
-    assert.equal(target.databaseName, "tavattam-erp-db");
-    assert.equal(target.databaseId, "7a181799-1495-4061-9b05-68be2a5a9b79");
-    assert.equal(target.apiOrigin, "https://tavattam-erp.paperooffice.workers.dev");
+    assert.equal(target.databaseName, "g2c-demo-construction-db");
+    assert.equal(target.databaseId, "7cbe5765-1c66-481f-9b3f-7d6f9da2bca9");
+    assert.equal(target.apiOrigin, "https://g2c-demo-construction.paperooffice.workers.dev");
   });
 
   it("requires exact production confirmation phrase", () => {

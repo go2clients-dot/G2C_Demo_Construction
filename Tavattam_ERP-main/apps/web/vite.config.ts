@@ -2,7 +2,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
-const remoteDevApiTarget = "https://tavattam-erp-api-dev.paperoffice.workers.dev";
+const remoteDevApiTarget = "https://g2c-demo-construction-api-dev.go2clients.workers.dev";
 const apiProxyTarget = process.env.API_PROXY_TARGET || remoteDevApiTarget;
 if (apiProxyTarget !== remoteDevApiTarget && apiProxyTarget !== "http://localhost:8787") {
   throw new Error("API_PROXY_TARGET must be the remote DEV API or the explicit local API.");

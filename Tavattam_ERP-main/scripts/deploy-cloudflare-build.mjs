@@ -8,10 +8,10 @@ const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 
 const [component, environment] = process.argv.slice(2);
 const targets = {
-  "api:dev": { branch: "dev", config: "apps/api/wrangler.jsonc", worker: "tavattam-erp-api-dev" },
-  "web:dev": { branch: "dev", config: "apps/web/wrangler.jsonc", worker: "tavattam-erp-dev" },
-  "api:production": { branch: "main", config: "apps/api/wrangler.jsonc", worker: "tavattam-erp-api" },
-  "web:production": { branch: "main", config: "apps/web/wrangler.jsonc", worker: "tavattam-erp" },
+  "api:dev": { branch: "dev", config: "apps/api/wrangler.jsonc", worker: "g2c-demo-construction-api-dev" },
+  "web:dev": { branch: "dev", config: "apps/web/wrangler.jsonc", worker: "g2c-demo-construction-dev" },
+  "api:production": { branch: "main", config: "apps/api/wrangler.jsonc", worker: "g2c-demo-construction-api" },
+  "web:production": { branch: "main", config: "apps/web/wrangler.jsonc", worker: "g2c-demo-construction" },
 };
 
 function fail(message) {

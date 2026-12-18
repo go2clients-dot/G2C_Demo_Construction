@@ -2,10 +2,10 @@ import Constants from "expo-constants";
 import * as Updates from "expo-updates";
 import { clearAuthSession, getAuthSession, saveAuthSession } from "../storage/secureStore";
 
-export const DEV_API_URL = "https://tavattam-erp-api-dev.paperoffice.workers.dev/api";
+export const DEV_API_URL = "https://g2c-demo-construction-api-dev.go2clients.workers.dev/api";
 export const PROD_API_URL = "https://erp.tavattam.com/api";
 
-export const DEV_WEB_URL = "https://tavattam-erp-dev.paperoffice.workers.dev";
+export const DEV_WEB_URL = "https://g2c-demo-construction-dev.go2clients.workers.dev";
 export const PROD_WEB_URL = "https://erp.tavattam.com";
 
 export function getBaseWebUrl(): string {

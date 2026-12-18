@@ -67,14 +67,14 @@ describe("Mobile Version System & Distribution Security", () => {
       },
     },
     ENVIRONMENT: "development",
-    WEB_ORIGIN: "https://tavattam-erp-dev.paperoffice.workers.dev",
+    WEB_ORIGIN: "https://g2c-demo-construction-dev.go2clients.workers.dev",
     SESSION_TTL_HOURS: "12",
     SESSION_PEPPER: "test-pepper-token",
     MOBILE_RELEASE_UPLOAD_SECRET: validSecret,
     MIN_ANDROID_VERSION_CODE: "2",
     LATEST_ANDROID_VERSION_CODE: "3",
     LATEST_ANDROID_VERSION_NAME: "1.1.0",
-    ANDROID_APK_DOWNLOAD_URL: "https://tavattam-erp.paperoffice.workers.dev/api/mobile/download",
+    ANDROID_APK_DOWNLOAD_URL: "https://g2c-demo-construction.go2clients.workers.dev/api/mobile/download",
     DOCUMENTS: mockDocumentsBucket,
   } as any;
   const approvalEnv = baseEnv;

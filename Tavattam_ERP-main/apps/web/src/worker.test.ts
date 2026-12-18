@@ -24,7 +24,7 @@ describe("Frontend Worker & Same-Origin API Proxy", () => {
       API: mockApi,
     };
 
-    const clientRequest = new Request("https://tavattam-erp-dev.workers.dev/api/auth/login", {
+    const clientRequest = new Request("https://g2c-demo-construction-dev.workers.dev/api/auth/login", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -71,7 +71,7 @@ describe("Frontend Worker & Same-Origin API Proxy", () => {
 
     const env: WorkerEnv = { API: mockApi };
 
-    const req = new Request("https://tavattam-erp-dev.workers.dev/api/projects?status=ACTIVE&search=villa", {
+    const req = new Request("https://g2c-demo-construction-dev.workers.dev/api/projects?status=ACTIVE&search=villa", {
       method: "GET",
       headers: {
         Cookie: "tavattam_session=session-xyz-987",
@@ -81,14 +81,14 @@ describe("Frontend Worker & Same-Origin API Proxy", () => {
     const response = await worker.fetch(req, env);
 
     expect(response.status).toBe(200);
-    expect(capturedUrl).toBe("https://tavattam-erp-dev.workers.dev/api/projects?status=ACTIVE&search=villa");
+    expect(capturedUrl).toBe("https://g2c-demo-construction-dev.workers.dev/api/projects?status=ACTIVE&search=villa");
     expect(capturedCookie).toBe("tavattam_session=session-xyz-987");
   });
 
   it("3. Returns 503 SERVICE_UNAVAILABLE when API service binding is missing", async () => {
     const env: WorkerEnv = {}; // No API binding
 
-    const req = new Request("https://tavattam-erp-dev.workers.dev/api/health", { method: "GET" });
+    const req = new Request("https://g2c-demo-construction-dev.workers.dev/api/health", { method: "GET" });
     const response = await worker.fetch(req, env);
 
     expect(response.status).toBe(503);
@@ -105,7 +105,7 @@ describe("Frontend Worker & Same-Origin API Proxy", () => {
       },
     };
 
-    const req = new Request("https://tavattam-erp-dev.workers.dev/api/health", { method: "GET" });
+    const req = new Request("https://g2c-demo-construction-dev.workers.dev/api/health", { method: "GET" });
     const response = await worker.fetch(req, env);
 
     expect(response.status).toBe(502);
@@ -140,13 +140,13 @@ describe("Frontend Worker & Same-Origin API Proxy", () => {
     };
 
     // Static asset fetch
-    const assetReq = new Request("https://tavattam-erp-dev.workers.dev/assets/index.js", { method: "GET" });
+    const assetReq = new Request("https://g2c-demo-construction-dev.workers.dev/assets/index.js", { method: "GET" });
     const assetRes = await worker.fetch(assetReq, env);
     expect(assetRes.status).toBe(200);
     expect(capturedAssetPath).toBe("/assets/index.js");
 
     // Client-side SPA route (e.g. /login or /dashboard)
-    const spaReq = new Request("https://tavattam-erp-dev.workers.dev/dashboard/projects", { method: "GET" });
+    const spaReq = new Request("https://g2c-demo-construction-dev.workers.dev/dashboard/projects", { method: "GET" });
     const spaRes = await worker.fetch(spaReq, env);
     expect(spaRes.status).toBe(200);
     expect(capturedAssetPath).toBe("/dashboard/projects");
@@ -156,7 +156,7 @@ describe("Frontend Worker & Same-Origin API Proxy", () => {
 
   it("6. Returns 404 when non-API route is requested and env.ASSETS is missing", async () => {
     const env: WorkerEnv = {};
-    const req = new Request("https://tavattam-erp-dev.workers.dev/some-unknown-path", { method: "GET" });
+    const req = new Request("https://g2c-demo-construction-dev.workers.dev/some-unknown-path", { method: "GET" });
     const res = await worker.fetch(req, env);
     expect(res.status).toBe(404);
   });
@@ -240,17 +240,17 @@ describe("Environment Isolation & Binding Verification", () => {
           webConfig.assets.run_worker_first.includes("/api/*"))
     ).toBe(true);
 
-    // Verify Testing environment (dev) calls only tavattam-erp-api-dev
+    // Verify Testing environment (dev) calls only g2c-demo-construction-api-dev
     const devService = webConfig.env.dev.services.find((s: any) => s.binding === "API");
-    expect(webConfig.env.dev.name).toBe("tavattam-erp-dev");
+    expect(webConfig.env.dev.name).toBe("g2c-demo-construction-dev");
     expect(devService).toBeDefined();
-    expect(devService.service).toBe("tavattam-erp-api-dev");
+    expect(devService.service).toBe("g2c-demo-construction-api-dev");
 
-    // Verify Production environment calls only tavattam-erp-api
+    // Verify Production environment calls only g2c-demo-construction-api
     const prodService = webConfig.env.production.services.find((s: any) => s.binding === "API");
-    expect(webConfig.env.production.name).toBe("tavattam-erp");
+    expect(webConfig.env.production.name).toBe("g2c-demo-construction");
     expect(prodService).toBeDefined();
-    expect(prodService.service).toBe("tavattam-erp-api");
+    expect(prodService.service).toBe("g2c-demo-construction-api");
 
     // Verify NO D1 database or R2 bucket bindings on the frontend worker
     expect(webConfig.d1_databases).toBeUndefined();
@@ -267,21 +267,21 @@ describe("Environment Isolation & Binding Verification", () => {
 
     // Dev API Worker uses dev D1 and dev R2
     const devD1 = apiConfig.env.dev.d1_databases.find((d: any) => d.binding === "DB");
-    expect(apiConfig.env.dev.name).toBe("tavattam-erp-api-dev");
-    expect(apiConfig.env.dev.vars.WEB_ORIGIN).toBe("https://tavattam-erp-dev.paperoffice.workers.dev");
-    expect(devD1.database_name).toBe("tavattam-erp-db-dev");
-    expect(devD1.database_id).toBe("32bd804e-2e62-42ea-ab28-6cbe4d701fea");
+    expect(apiConfig.env.dev.name).toBe("g2c-demo-construction-api-dev");
+    expect(apiConfig.env.dev.vars.WEB_ORIGIN).toBe("https://g2c-demo-construction-dev.go2clients.workers.dev");
+    expect(devD1.database_name).toBe("g2c-demo-construction-db-dev");
+    expect(devD1.database_id).toBe("74aa3ee1-f90f-4ea6-807e-e464da4192ee");
     const devR2 = apiConfig.env.dev.r2_buckets.find((r: any) => r.binding === "DOCUMENTS");
-    expect(devR2.bucket_name).toBe("tavattam-erp-assets-dev");
+    expect(devR2.bucket_name).toBe("g2c-demo-construction-assets-dev");
 
     // Production API Worker uses live D1 and live R2
     const prodD1 = apiConfig.env.production.d1_databases.find((d: any) => d.binding === "DB");
-    expect(apiConfig.env.production.name).toBe("tavattam-api");
-    expect(apiConfig.env.production.vars.WEB_ORIGIN).toBe("https://tavattam-erp.paperoffice.workers.dev");
-    expect(prodD1.database_name).toBe("tavattam-erp-db");
-    expect(prodD1.database_id).toBe("7a181799-1495-4061-9b05-68be2a5a9b79");
+    expect(apiConfig.env.production.name).toBe("g2c-demo-construction-api");
+    expect(apiConfig.env.production.vars.WEB_ORIGIN).toBe("https://g2c-demo-construction.go2clients.workers.dev");
+    expect(prodD1.database_name).toBe("g2c-demo-construction-db");
+    expect(prodD1.database_id).toBe("7cbe5765-1c66-481f-9b3f-7d6f9da2bca9");
     const prodR2 = apiConfig.env.production.r2_buckets.find((r: any) => r.binding === "DOCUMENTS");
-    expect(prodR2.bucket_name).toBe("tavattam-erp-assets");
+    expect(prodR2.bucket_name).toBe("g2c-demo-construction-assets");
     expect(devD1.database_id).not.toBe(prodD1.database_id);
     expect(devR2.bucket_name).not.toBe(prodR2.bucket_name);
   });

@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { readMigrationNames, getMigrationPlan, validateMigrationPlan } from "./migration-plan.mjs";
 import { targets } from "./deployment-targets.mjs";
 
-const ACCOUNT_ID = "86e8f3461770ae3ead1208da169dfec8";
+const ACCOUNT_ID = "59e886148cd47e39851b7157b02627f6";
 const target = targets.production;
 
 function fail(message) {

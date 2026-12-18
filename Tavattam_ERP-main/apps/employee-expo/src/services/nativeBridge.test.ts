@@ -17,8 +17,8 @@ vi.mock("expo-constants", () => ({
       android: { versionCode: 1 },
       version: "1.0.0",
       extra: {
-        apiUrl: "https://tavattam-erp-api-dev.paperoffice.workers.dev/api",
-        webUrl: "https://tavattam-erp-dev.paperoffice.workers.dev",
+        apiUrl: "https://g2c-demo-construction-api-dev.go2clients.workers.dev/api",
+        webUrl: "https://g2c-demo-construction-dev.go2clients.workers.dev",
       },
     },
   },
@@ -346,7 +346,7 @@ describe("Native Bridge Security & Origin Validation", () => {
     it("returns PROD_WEB_URL for production and DEV_WEB_URL for preview", () => {
       expect(getBaseWebUrl()).toBe(DEV_WEB_URL);
       expect(DEV_WEB_URL).toBe(
-        "https://tavattam-erp-dev.paperoffice.workers.dev"
+        "https://g2c-demo-construction-dev.go2clients.workers.dev"
       );
       expect(PROD_WEB_URL).toBe("https://erp.tavattam.com");
     });

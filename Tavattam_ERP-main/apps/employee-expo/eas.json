@@ -13,8 +13,8 @@
       },
       "env": {
         "APP_ENV": "development",
-        "EXPO_PUBLIC_API_URL": "https://tavattam-erp-api-dev.paperoffice.workers.dev/api",
-        "EXPO_PUBLIC_WEB_URL": "https://tavattam-erp-dev.paperoffice.workers.dev"
+        "EXPO_PUBLIC_API_URL": "https://g2c-demo-construction-api-dev.go2clients.workers.dev/api",
+        "EXPO_PUBLIC_WEB_URL": "https://g2c-demo-construction-dev.go2clients.workers.dev"
       }
     },
     "preview": {
@@ -26,8 +26,8 @@
       },
       "env": {
         "APP_ENV": "preview",
-        "EXPO_PUBLIC_API_URL": "https://tavattam-erp-api-dev.paperoffice.workers.dev/api",
-        "EXPO_PUBLIC_WEB_URL": "https://tavattam-erp-dev.paperoffice.workers.dev"
+        "EXPO_PUBLIC_API_URL": "https://g2c-demo-construction-api-dev.go2clients.workers.dev/api",
+        "EXPO_PUBLIC_WEB_URL": "https://g2c-demo-construction-dev.go2clients.workers.dev"
       }
     },
     "production": {

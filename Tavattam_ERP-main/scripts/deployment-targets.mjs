@@ -4,33 +4,33 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-export const ACCOUNT_ID = "86e8f3461770ae3ead1208da169dfec8";
-export const ACCOUNT_SUBDOMAIN = "paperoffice";
+export const ACCOUNT_ID = "59e886148cd47e39851b7157b02627f6";
+export const ACCOUNT_SUBDOMAIN = "go2clients";
 
 export const targets = Object.freeze({
   dev: Object.freeze({
     label: "testing",
     branch: "dev",
-    apiWorker: "tavattam-erp-api-dev",
-    webWorker: "tavattam-erp-dev",
-    apiUrl: `https://tavattam-erp-api-dev.${ACCOUNT_SUBDOMAIN}.workers.dev`,
-    webUrl: `https://tavattam-erp-dev.${ACCOUNT_SUBDOMAIN}.workers.dev`,
-    databaseName: "tavattam-erp-db-dev",
-    databaseId: "32bd804e-2e62-42ea-ab28-6cbe4d701fea",
-    sourceBucket: "tavattam-erp-assets-dev",
+    apiWorker: "g2c-demo-construction-api-dev",
+    webWorker: "g2c-demo-construction-dev",
+    apiUrl: `https://g2c-demo-construction-api-dev.${ACCOUNT_SUBDOMAIN}.workers.dev`,
+    webUrl: `https://g2c-demo-construction-dev.${ACCOUNT_SUBDOMAIN}.workers.dev`,
+    databaseName: "g2c-demo-construction-db-dev",
+    databaseId: "74aa3ee1-f90f-4ea6-807e-e464da4192ee",
+    sourceBucket: "g2c-demo-construction-assets-dev",
     deployEnvironment: "testing",
     runtimeEnvironment: "development",
   }),
   production: Object.freeze({
     label: "production",
     branch: "main",
-    apiWorker: "tavattam-erp-api",
-    webWorker: "tavattam-erp",
-    apiUrl: `https://tavattam-erp-api.${ACCOUNT_SUBDOMAIN}.workers.dev`,
-    webUrl: `https://tavattam-erp.${ACCOUNT_SUBDOMAIN}.workers.dev`,
-    databaseName: "tavattam-erp-db",
-    databaseId: "7a181799-1495-4061-9b05-68be2a5a9b79",
-    sourceBucket: "tavattam-erp-assets",
+    apiWorker: "g2c-demo-construction-api",
+    webWorker: "g2c-demo-construction",
+    apiUrl: `https://g2c-demo-construction-api.${ACCOUNT_SUBDOMAIN}.workers.dev`,
+    webUrl: `https://g2c-demo-construction.${ACCOUNT_SUBDOMAIN}.workers.dev`,
+    databaseName: "g2c-demo-construction-db",
+    databaseId: "7cbe5765-1c66-481f-9b3f-7d6f9da2bca9",
+    sourceBucket: "g2c-demo-construction-assets",
     deployEnvironment: "production",
     runtimeEnvironment: "production",
   }),

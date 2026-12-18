@@ -42,13 +42,13 @@ describe("reset-dev-super-admin", () => {
     assert.throws(() => parseResetDevArgs(["--production"]), /disallowed flag/i);
     assert.throws(() => parseResetDevArgs(["--password", "secret"]), /disallowed flag/i);
     assert.throws(() => parseResetDevArgs(["--email", "admin@tavattam.com"]), /forbidden target/i);
-    assert.throws(() => parseResetDevArgs(["tavattam-erp-db"]), /forbidden target/i);
+    assert.throws(() => parseResetDevArgs(["g2c-demo-construction-db"]), /forbidden target/i);
   });
 
-  it("verifies dev database target is strictly tavattam-erp-db-dev", () => {
+  it("verifies dev database target is strictly g2c-demo-construction-db-dev", () => {
     const target = assertDevDatabaseTarget();
-    assert.equal(target.databaseName, "tavattam-erp-db-dev");
-    assert.equal(target.apiOrigin, "https://tavattam-erp-dev.paperooffice.workers.dev");
+    assert.equal(target.databaseName, "g2c-demo-construction-db-dev");
+    assert.equal(target.apiOrigin, "https://g2c-demo-construction-dev.go2clients.workers.dev");
   });
 
   it("validates password policy and confirmation match using shared schema", () => {
