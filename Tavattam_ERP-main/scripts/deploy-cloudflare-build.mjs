@@ -39,8 +39,19 @@ try {
 
 const commit = sourceCommit();
 if (component === "web") {
-  const hasBuildVariables = process.env.REQUIRE_GOOGLE_MAPS_API_KEY === "true" &&
-    Boolean(process.env.VITE_GOOGLE_MAPS_API_KEY?.trim());
+  const mapsKey = (process.env.VITE_GOOGLE_MAPS_API_KEY ?? "").trim();
+  if (process.env.REQUIRE_GOOGLE_MAPS_API_KEY !== "true" || !mapsKey || mapsKey === "your_api_key_here") {
+    fail("frontend deployment requires REQUIRE_GOOGLE_MAPS_API_KEY=true and VITE_GOOGLE_MAPS_API_KEY");
+  }
+
+  const npmCommand = process.platform === "win32" ? "npm.cmd" : "npm";
+  const build = spawnSync(npmCommand, ["run", "build", "-w", "@tavattam/web"], {
+    cwd: repoRoot,
+    stdio: "inherit",
+    env: process.env,
+  });
+  if (build.status !== 0) process.exit(build.status ?? 1);
+
   const attestationPath = resolve(repoRoot, "apps", "web", ".cloudflare-build-attestation.json");
   let attestedBuild = false;
   if (existsSync(attestationPath)) {
@@ -51,8 +62,8 @@ if (component === "web") {
       attestedBuild = false;
     }
   }
-  if (!hasBuildVariables && !attestedBuild) {
-    fail("frontend build is missing Google Maps configuration; require REQUIRE_GOOGLE_MAPS_API_KEY=true and VITE_GOOGLE_MAPS_API_KEY during build");
+  if (!attestedBuild) {
+    fail("frontend build attestation is missing or does not match the current source commit");
   }
 }
 
