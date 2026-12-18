@@ -1,0 +1,22 @@
+{
+  "name": "@tavattam/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --config wrangler.jsonc --local --port 8787",
+    "dev:remote": "wrangler dev --config wrangler.jsonc --env dev --port 8787 --var WEB_ORIGIN:http://localhost:5173",
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "deploy:dev": "wrangler deploy --config wrangler.jsonc --env dev",
+    "deploy:prod": "wrangler deploy --config wrangler.jsonc --env production"
+  },
+  "dependencies": {
+    "@tavattam/database": "0.1.0",
+    "@tavattam/shared": "0.1.0",
+    "drizzle-orm": "latest",
+    "hono": "latest",
+    "zod": "latest"
+  },
+  "devDependencies": { "@cloudflare/workers-types": "latest" }
+}

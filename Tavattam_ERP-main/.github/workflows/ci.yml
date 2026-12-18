@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate pull request
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build:api
+      - run: npm run build:web
+      - name: Verify deployment mappings
+        run: |
+          npm run verify:deployment -- --environment dev --branch dev
+          npm run verify:deployment -- --environment production --branch main
+      - name: Verify Wrangler packages without deploying
+        run: |
+          npx wrangler deploy --dry-run --env dev --config apps/api/wrangler.jsonc
+          npx wrangler deploy --dry-run --env dev --config apps/web/wrangler.jsonc
+          npx wrangler deploy --dry-run --env production --config apps/api/wrangler.jsonc
+          npx wrangler deploy --dry-run --env production --config apps/web/wrangler.jsonc
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+        env:
+          BOOTSTRAP_ADMIN_EMAIL: ci-admin@local.test
+          BOOTSTRAP_ADMIN_PASSWORD: CI-Only-Password-2026!
+          SESSION_PEPPER: ci-only-session-pepper

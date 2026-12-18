@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "types": ["@cloudflare/workers-types", "node"],
+    "outDir": "dist",
+    "rootDir": "../.."
+  },
+  "include": ["src", "../../packages/shared/src", "../../packages/database/src"],
+  "exclude": ["src/**/*.workers.test.ts"]
+}

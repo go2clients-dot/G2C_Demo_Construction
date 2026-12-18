@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101C32" />
+    <meta name="description" content="G2C Construction enterprise operations ERP" />
+    <title>G2C Construction</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500;1,600&display=swap" rel="stylesheet" />
+    <script>
+      (function() {
+        window.addEventListener('error', function(e) {
+          var isScriptError = e.target && (e.target.tagName === 'SCRIPT' || e.target.tagName === 'LINK');
+          var isChunkError = e.message && (
+            e.message.indexOf('dynamically imported module') !== -1 ||
+            e.message.indexOf('Loading chunk') !== -1 ||
+            e.message.indexOf('Failed to fetch') !== -1
+          );
+          if ((isScriptError || isChunkError) && !sessionStorage.getItem('tavattam_asset_reload')) {
+            sessionStorage.setItem('tavattam_asset_reload', '1');
+            window.location.reload();
+          }
+        }, true);
+        window.addEventListener('load', function() {
+          setTimeout(function() {
+            sessionStorage.removeItem('tavattam_asset_reload');
+          }, 5000);
+        });
+      })();
+    </script>
+  </head>
+  <body class="bg-[#F5F5F5] text-[#17243B] antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

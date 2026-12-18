@@ -1,0 +1,91 @@
+{
+  "expo": {
+    "name": "G2C Tavattam",
+    "slug": "tavattam-tracking",
+    "scheme": "tavattamtracking",
+    "version": "1.2.7",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FFFFFF"
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/e5919f27-a970-4f0d-9f09-616d4b57e974",
+      "checkAutomatically": "ON_LOAD"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.go2clients.construction",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Allow Tavattam to capture attendance verification photos.",
+        "UIBackgroundModes": [
+          "location"
+        ]
+      }
+    },
+    "android": {
+      "package": "com.tavattam.erp.tracking",
+      "versionCode": 14,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FFFFFF"
+      },
+      "permissions": [
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_LOCATION",
+        "android.permission.CAMERA"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Allow Tavattam to record your location in the background during an authorized attendance session.",
+          "locationWhenInUsePermission": "Allow Tavattam to capture your location for attendance and authorized shift tracking.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#345CF4"
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow Tavattam to capture attendance verification photos.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Allow Tavattam to capture attendance verification photos.",
+          "microphonePermission": false,
+          "photosPermission": false
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "e5919f27-a970-4f0d-9f09-616d4b57e974"
+      }
+    },
+    "owner": "go2clients-app"
+  }
+}

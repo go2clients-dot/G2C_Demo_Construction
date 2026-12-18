@@ -1,0 +1,52 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Top-level settings are for LOCAL development only (wrangler dev --local).
+  // Deployments must always use --env dev (testing) or --env production.
+  "name": "g2c-construction-local",
+  "account_id": "86e8f3461770ae3ead1208da169dfec8",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true, "head_sampling_rate": 1 },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": true
+  },
+  "services": [
+    {
+      "binding": "API",
+      "service": "g2c-construction-api-local"
+    }
+  ],
+  "env": {
+    // Testing environment: deployed only from the dev branch.
+    "dev": {
+      "name": "tavattam-erp-dev",
+      "workers_dev": true,
+      "preview_urls": false,
+      "observability": { "enabled": true, "head_sampling_rate": 1 },
+      "services": [
+        {
+          "binding": "API",
+          "service": "tavattam-erp-api-dev"
+        }
+      ]
+    },
+    // Production environment: deployed only from the main branch.
+    "production": {
+      "name": "tavattam-erp",
+      "workers_dev": true,
+      "preview_urls": false,
+      "observability": { "enabled": true, "head_sampling_rate": 1 },
+      "services": [
+        {
+          "binding": "API",
+          "service": "tavattam-erp-api"
+        }
+      ]
+    }
+  }
+}

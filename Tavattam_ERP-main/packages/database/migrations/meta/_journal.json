@@ -1,0 +1,111 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1791796281039,
+      "tag": "0000_watery_venom",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1791802092941,
+      "tag": "0001_slimy_lilith",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1791805000000,
+      "tag": "0002_financial_report_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1792483200000,
+      "tag": "0003_master_financial_system",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1792569600000,
+      "tag": "0004_site_supervisor_workflows",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1792656000000,
+      "tag": "0005_department_management",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1792742400000,
+      "tag": "0006_master_stages_and_project_types",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1792828800000,
+      "tag": "0007_revised_stage_department_mapping",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1792915200000,
+      "tag": "0008_department_expense_types",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1793001600000,
+      "tag": "0009_labour_and_attendance",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1793088000000,
+      "tag": "0010_vendor_management_and_site_expenses",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1793174400000,
+      "tag": "0011_labour_payments_and_advances",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1793260800000,
+      "tag": "0012_employee_fund_requests",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1793347200000,
+      "tag": "0013_project_vendor",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1793433600000,
+      "tag": "0014_system_backups",
+      "breakpoints": true
+    }
+  ]
+}

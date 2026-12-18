@@ -1,0 +1,60 @@
+{
+  "cli": {
+    "version": ">= 12.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "channel": "preview",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "APP_ENV": "development",
+        "EXPO_PUBLIC_API_URL": "https://tavattam-erp-api-dev.paperoffice.workers.dev/api",
+        "EXPO_PUBLIC_WEB_URL": "https://tavattam-erp-dev.paperoffice.workers.dev"
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "channel": "preview",
+      "autoIncrement": true,
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "APP_ENV": "preview",
+        "EXPO_PUBLIC_API_URL": "https://tavattam-erp-api-dev.paperoffice.workers.dev/api",
+        "EXPO_PUBLIC_WEB_URL": "https://tavattam-erp-dev.paperoffice.workers.dev"
+      }
+    },
+    "production": {
+      "channel": "production",
+      "autoIncrement": true,
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "APP_ENV": "production",
+        "EXPO_PUBLIC_API_URL": "https://erp.tavattam.com/api",
+        "EXPO_PUBLIC_WEB_URL": "https://erp.tavattam.com"
+      }
+    },
+    "production-bundle": {
+      "channel": "production",
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "env": {
+        "APP_ENV": "production",
+        "EXPO_PUBLIC_API_URL": "https://erp.tavattam.com/api",
+        "EXPO_PUBLIC_WEB_URL": "https://erp.tavattam.com"
+      }
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}

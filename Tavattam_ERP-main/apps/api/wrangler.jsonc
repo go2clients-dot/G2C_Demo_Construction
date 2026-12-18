@@ -1,0 +1,129 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Top-level settings are for LOCAL development only (wrangler dev --local).
+  // Deployments must always use --env dev (testing) or --env production.
+  "name": "g2c-construction-api-local",
+  "account_id": "86e8f3461770ae3ead1208da169dfec8",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "keep_vars": true,
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true, "head_sampling_rate": 1 },
+  "triggers": { "crons": ["23 * * * *", "*/5 * * * *"] },
+  "images": { "binding": "IMAGES" },
+  "vars": {
+    "ENVIRONMENT": "development",
+    "DEPLOY_ENVIRONMENT": "local",
+    "DEV_EMPLOYEE_ATTENDANCE_OVERRIDE": "true",
+    "WEB_ORIGIN": "http://localhost:5173",
+    "SESSION_TTL_HOURS": "12",
+    "SESSION_IDLE_MINUTES": "60",
+    "SECURITY_RETENTION_DAYS": "90",
+    "MIN_ANDROID_VERSION_CODE": "1",
+    "LATEST_ANDROID_VERSION_CODE": "1",
+    "LATEST_ANDROID_VERSION_NAME": "1.0.0",
+    "ANDROID_APK_DOWNLOAD_URL": "http://localhost:5173/api/mobile/download"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "g2c-construction-db-local",
+      "database_id": "local-development-placeholder",
+      "migrations_dir": "../../packages/database/migrations"
+    }
+  ],
+  "r2_buckets": [
+    { "binding": "DOCUMENTS", "bucket_name": "g2c-construction-assets-local" },
+  ],
+  // Retained until a reviewed Cloudflare migration removes the old Durable Object class.
+  "durable_objects": { "bindings": [{ "name": "MAINTENANCE_GATE", "class_name": "MaintenanceGate" }] },
+  "migrations": [{ "tag": "maintenance-gate-v1", "new_sqlite_classes": ["MaintenanceGate"] }],
+  "workflows": [{
+    "name": "g2c-erp-reset-local",
+    "binding": "ERP_RESET_WORKFLOW",
+    "class_name": "ErpResetWorkflow",
+    "concurrency": { "limit": 1 }
+  }],
+  "env": {
+    // Testing environment: deployed only from the dev branch.
+    "dev": {
+      "name": "tavattam-erp-api-dev",
+      "workers_dev": true,
+      "preview_urls": false,
+      "observability": { "enabled": true, "head_sampling_rate": 1 },
+      "triggers": { "crons": ["23 * * * *", "*/5 * * * *"] },
+      "images": { "binding": "IMAGES" },
+      "vars": {
+        "ENVIRONMENT": "development",
+        "DEPLOY_ENVIRONMENT": "testing",
+        "DEV_EMPLOYEE_ATTENDANCE_OVERRIDE": "true",
+        "WEB_ORIGIN": "https://tavattam-erp-dev.paperoffice.workers.dev",
+        "SESSION_TTL_HOURS": "12",
+        "SESSION_IDLE_MINUTES": "60",
+        "SECURITY_RETENTION_DAYS": "90",
+        "MIN_ANDROID_VERSION_CODE": "1",
+        "LATEST_ANDROID_VERSION_CODE": "1",
+        "LATEST_ANDROID_VERSION_NAME": "1.0.0",
+        "ANDROID_APK_DOWNLOAD_URL": "https://tavattam-erp-dev.paperoffice.workers.dev/api/mobile/download"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "tavattam-erp-db-dev",
+          "database_id": "32bd804e-2e62-42ea-ab28-6cbe4d701fea",
+          "remote": true,
+          "migrations_dir": "../../packages/database/migrations"
+        }
+      ],
+      "r2_buckets": [{ "binding": "DOCUMENTS", "bucket_name": "tavattam-erp-assets-dev", "remote": true }],
+      "durable_objects": { "bindings": [{ "name": "MAINTENANCE_GATE", "class_name": "MaintenanceGate" }] },
+      "workflows": [{
+        "name": "tavattam-erp-reset-dev",
+        "binding": "ERP_RESET_WORKFLOW",
+        "class_name": "ErpResetWorkflow",
+        "concurrency": { "limit": 1 }
+      }]
+    },
+    // Production environment: deployed only from the main branch.
+    "production": {
+      "name": "tavattam-erp-api",
+      "workers_dev": true,
+      "preview_urls": false,
+      "observability": { "enabled": true, "head_sampling_rate": 1 },
+      "triggers": { "crons": ["23 * * * *", "*/5 * * * *"] },
+      "images": { "binding": "IMAGES" },
+      "vars": {
+        "ENVIRONMENT": "production",
+        "DEPLOY_ENVIRONMENT": "production",
+        "DEV_EMPLOYEE_ATTENDANCE_OVERRIDE": "false",
+        "WEB_ORIGIN": "https://tavattam-erp.paperoffice.workers.dev",
+        "SESSION_TTL_HOURS": "8",
+        "SESSION_IDLE_MINUTES": "30",
+        "SECURITY_RETENTION_DAYS": "90",
+        "MIN_ANDROID_VERSION_CODE": "1",
+        "LATEST_ANDROID_VERSION_CODE": "1",
+        "LATEST_ANDROID_VERSION_NAME": "1.0.0",
+        "ANDROID_APK_DOWNLOAD_URL": "https://tavattam-erp.paperoffice.workers.dev/api/mobile/download"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "tavattam-erp-db",
+          "database_id": "7a181799-1495-4061-9b05-68be2a5a9b79",
+          "migrations_dir": "../../packages/database/migrations"
+        }
+      ],
+      "r2_buckets": [{ "binding": "DOCUMENTS", "bucket_name": "tavattam-erp-assets" }],
+      "durable_objects": { "bindings": [{ "name": "MAINTENANCE_GATE", "class_name": "MaintenanceGate" }] },
+      "migrations": [{ "tag": "maintenance-gate-v1", "new_sqlite_classes": ["MaintenanceGate"] }],
+      "workflows": [{
+        "name": "tavattam-erp-reset-production",
+        "binding": "ERP_RESET_WORKFLOW",
+        "class_name": "ErpResetWorkflow",
+        "concurrency": { "limit": 1 }
+      }]
+    }
+  }
+}

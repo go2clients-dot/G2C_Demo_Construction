@@ -1,0 +1,371 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500;1,600&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --color-card: #F8FAFC;
+  --font-sans: 'Poppins', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-display: 'Poppins', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+:root {
+  font-family: 'Poppins', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color: #0F172A;
+  background-color: var(--background);
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  letter-spacing: -0.01em;
+
+  --sidebar: #073681;
+  --royal: #0052FF;
+  --royal-hover: #0043D9;
+  --royal-light: #E0EFFF;
+
+  --background: #FFFFFF;
+  --surface: #FFFFFF;
+  --border: #E2E8F0;
+  --border-strong: #CBD5E1;
+
+  --text-primary: #0F172A;
+  --text-secondary: #64748B;
+  --text-muted: #94A3B8;
+
+  --success: #16A34A;
+  --warning: #F59E0B;
+  --danger: #DC2626;
+  --info: #0052FF;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background-color: var(--background);
+  color: var(--text-primary);
+  font-family: 'Poppins', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  overflow-x: hidden;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+button, a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 2px solid var(--royal);
+  outline-offset: 2px;
+}
+
+/* Micro-interaction & Keyframe animations */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modalScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes drawerSlideIn {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.2s ease-out forwards;
+}
+
+.animate-modal-pop {
+  animation: modalScaleIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes pendingStageBounce {
+  0%, 60%, 100% {
+    transform: translateY(0);
+  }
+  78% {
+    transform: translateY(-3px);
+  }
+}
+
+.animate-pending-stage-bounce {
+  animation: pendingStageBounce 3.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-pending-stage-bounce:hover,
+.animate-pending-stage-bounce:focus,
+.animate-pending-stage-bounce:focus-within {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pending-stage-bounce {
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
+/* Components layer */
+@layer components {
+  /* Shared modal surface: preserves rounded outer edges without clipping dropdowns/popovers. */
+  .erp-modal-surface {
+    @apply rounded-[24px];
+  }
+  .erp-modal-surface > :first-child {
+    @apply rounded-t-[24px];
+  }
+  .erp-modal-surface > :last-child {
+    @apply rounded-b-[24px];
+  }
+  .erp-modal-header {
+    @apply rounded-t-[24px] overflow-hidden;
+  }
+
+  .label {
+    @apply mb-1.5 block text-xs font-normal normal-case tracking-normal text-slate-700;
+  }
+  .field {
+    @apply h-10 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-[13px] font-normal text-slate-900 placeholder:text-slate-400 transition-all duration-150 focus:border-[#0052FF] focus:outline-none focus:ring-2 focus:ring-[#0052FF]/20 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60;
+  }
+  .textarea {
+    @apply min-h-24 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-[13px] font-normal text-slate-900 placeholder:text-slate-400 transition-all duration-150 focus:border-[#0052FF] focus:outline-none focus:ring-2 focus:ring-[#0052FF]/20 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60;
+  }
+  .panel {
+    @apply rounded-[20px] border border-slate-200/80 bg-card shadow-xs transition-all duration-200;
+  }
+  .panel-hover {
+    @apply hover:border-slate-300 hover:shadow-[0_4px_20px_rgba(0,0,0,0.05)] hover:-translate-y-0.5;
+  }
+
+  /* Global typography classes aligned with design specs */
+  .page-title {
+    @apply text-2xl sm:text-[26px] font-medium tracking-tight text-slate-900 leading-tight;
+  }
+  .section-title {
+    @apply text-base sm:text-[17px] font-medium tracking-tight text-slate-900 leading-snug;
+  }
+  .card-title {
+    @apply text-[13px] sm:text-sm font-normal text-slate-800 leading-normal;
+  }
+  .stat-value {
+    @apply text-2xl sm:text-[26px] font-medium tracking-tight leading-none;
+  }
+  .supporting-text {
+    @apply text-xs font-normal text-slate-500 leading-relaxed;
+  }
+}
+
+/*
+ * Lightweight application typography.
+ * Legacy weight utilities are intentionally normalized here so every ERP
+ * screen follows the same hierarchy without component-by-component overrides.
+ */
+.font-semibold,
+.font-bold,
+.font-extrabold,
+.font-black {
+  font-weight: 400 !important;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+button,
+[role="button"],
+table th,
+.page-title,
+.section-title,
+.stat-value,
+.text-2xl,
+.text-3xl {
+  font-weight: 500 !important;
+}
+
+label,
+input,
+select,
+textarea,
+table td,
+.card-title,
+.supporting-text {
+  font-weight: 400 !important;
+}
+
+.label,
+.panel .uppercase {
+  text-transform: capitalize !important;
+  letter-spacing: normal !important;
+}
+
+.sidebar-scrollbar a,
+.sidebar-scrollbar button,
+.nav-item-active,
+.nav-item-active * {
+  font-weight: 400 !important;
+}
+
+/* Global table typography standards */
+table {
+  font-size: 13px;
+}
+table th {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+table td {
+  font-size: 13px;
+  font-weight: 400;
+}
+
+/* Sidebar Active Nav Item - Seamless Inverted Rounded Corners */
+.nav-item-active {
+  position: relative;
+  background-color: var(--background) !important;
+  color: #0052FF !important;
+  border-top-left-radius: 24px !important;
+  border-bottom-left-radius: 24px !important;
+  border-top-right-radius: 0px !important;
+  border-bottom-right-radius: 0px !important;
+  margin-right: -1px !important;
+  width: calc(100% + 1px) !important;
+  border: none !important;
+  border-right: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  z-index: 20;
+}
+
+.nav-item-active::before {
+  content: "";
+  position: absolute;
+  top: -20px;
+  right: -1px;
+  width: 20px;
+  height: 20px;
+  background: radial-gradient(circle 20px at 0 0, transparent 19.5px, var(--background) 20px);
+  pointer-events: none;
+  z-index: 20;
+}
+
+.nav-item-active::after {
+  content: "";
+  position: absolute;
+  bottom: -20px;
+  right: -1px;
+  width: 20px;
+  height: 20px;
+  background: radial-gradient(circle 20px at 0 100%, transparent 19.5px, var(--background) 20px);
+  pointer-events: none;
+  z-index: 20;
+}
+
+/* Premium slim scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+.sidebar-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
+}
+
+.sidebar-scrollbar::-webkit-scrollbar {
+  width: 5px;
+}
+
+.sidebar-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+  border-radius: 9999px;
+  margin: 6px 0;
+}
+
+.sidebar-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.26);
+  border-radius: 9999px;
+  border: 1px solid rgba(16, 28, 50, 0.4);
+}
+
+.sidebar-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.45);
+}
+
+/* Reduced motion accessibility */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Google Places Autocomplete dropdown layering */
+.pac-container {
+  z-index: 2500 !important;
+  font-family: inherit;
+  border-radius: 0.5rem;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  border: 1px solid #E5EAF2;
+  margin-top: 4px;
+}
+
