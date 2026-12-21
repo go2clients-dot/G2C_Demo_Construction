@@ -177,7 +177,7 @@ export function EmployeeTrackingPanel({ employeeId, employeeName, date, onDateCh
       </div>
       <div className="min-h-0 flex-1 overflow-hidden">
         <TrackingDay employeeId={employeeId} employeeName={employeeName} overview={overview} self={self} refreshSignal={refreshSignal}
-          date={date} live={date === getKolkataTodayIso()} embedded keepEmptyMap={standalone} />
+          date={date} live={date === getKolkataTodayIso()} teamMap={standalone && !self} embedded keepEmptyMap={standalone} />
       </div>
     </div>
   );
@@ -205,9 +205,9 @@ export function TrackingDateControls({ date, onDateChange, children }: {
   );
 }
 
-function TrackingDay({ employeeId, employeeName, overview, self = false, date, live, embedded = false, keepEmptyMap = false, refreshSignal }: {
+function TrackingDay({ employeeId, employeeName, overview, self = false, date, live, teamMap = false, embedded = false, keepEmptyMap = false, refreshSignal }: {
   employeeId: string; employeeName?: string; overview?: LiveEmployeeTrackingItem; self?: boolean; date: string; live: boolean;
-  embedded?: boolean; keepEmptyMap?: boolean; refreshSignal?: number;
+  teamMap?: boolean; embedded?: boolean; keepEmptyMap?: boolean; refreshSignal?: number;
 }) {
   const [history, setHistory] = useState<EmployeeDailyTrackingHistory>();
   const [error, setError] = useState("");
@@ -215,6 +215,7 @@ function TrackingDay({ employeeId, employeeName, overview, self = false, date, l
   useEffect(() => {
     const params = new URLSearchParams({ employeeId, date });
     if (self) params.set("scope", "self");
+    else if (teamMap && !live) params.set("calendarDay", "1");
     const polling = startLiveTrackingPolling({
       page: document, live,
       load: (signal) => api<EmployeeDailyTrackingHistory>(`/employee-tracking/sessions?${params}`, { signal, cache: "no-store" }),
@@ -224,7 +225,7 @@ function TrackingDay({ employeeId, employeeName, overview, self = false, date, l
       onPause: () => setHistory(undefined),
     });
     return () => polling.stop();
-  }, [date, employeeId, live, retry, self, refreshSignal]);
+  }, [date, employeeId, live, retry, self, refreshSignal, teamMap]);
 
   const retryLoad = () => { setError(""); setRetry((current) => current + 1); };
   if (!keepEmptyMap && error) return <div className="space-y-2"><ErrorNotice message={error} />
