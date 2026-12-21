@@ -7,7 +7,6 @@ import type { D1Database } from "@cloudflare/workers-types";
 import app from "../index";
 import { hashPassword, sha256 } from "../lib/crypto";
 import { cleanupEmployeeTracking } from "../services/employee-tracking.service";
-import { getLiveEmployeeTracking } from "../services/employee-live-tracking.service";
 import { PLAN_TOKENS } from "../services/plan-validator.service";
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -508,14 +507,6 @@ describe("Business mobile employee tracking", () => {
     expect(history.sessions).toHaveLength(2);
     expect(history.sessions.map(({ id }: { id: string }) => id)).toEqual([overtime.sessionId, regular.sessionId]);
     expect(history.sessions.every(({ points }: { points: unknown[] }) => points.length === 1)).toBe(true);
-    vi.setSystemTime(shiftStart + 2 * 86_400_000);
-    const calendarDay = await data(s.request(`${tracking}/live?date=2026-11-01`, s.adminHeaders));
-    expect(calendarDay.items).toHaveLength(1);
-    expect(calendarDay.items[0]).toMatchObject({ sessionId: overtime.sessionId,
-      latestFix: { recordedAt: new Date(shiftEnd + 70_000).toISOString() } });
-    const previousDay = await data(s.request(`${tracking}/live?date=2026-10-31`, s.adminHeaders));
-    expect(previousDay.items[0]).toMatchObject({ sessionId: regular.sessionId,
-      latestFix: { recordedAt: new Date(shiftStart + 10_000).toISOString() } });
   });
 
   it("7D keeps overnight overtime trackable until actual checkout with a bounded permit", async () => {
@@ -794,77 +785,6 @@ describe("Live employee tracking dashboard", () => {
     expect(await data(s.request(historic, s.adminHeaders))).toMatchObject({ items: [{ employeeId: "employee", latestFix: { latitude: 13.08 } }] });
   });
 
-  it("bounds overnight historical fixes, samples and punches to the IST calendar day without writes", async () => {
-    const s = await setup();
-    await s.verification();
-    await s.settings({ dailyCutoffTime: "00:00" });
-    const attendanceId = await s.checkIn();
-    const { grant } = await data<{ grant: Grant }>(s.authorize());
-    const midnight = Date.parse("2026-10-31T18:30:00.000Z");
-    const before = new Date(midnight - 1).toISOString();
-    const at = new Date(midnight).toISOString();
-    const insert = s.env.DB.raw.prepare(`INSERT INTO employee_tracking_points
-      (id, session_id, employee_id, latitude, longitude, accuracy_meters, recorded_at, received_at, location_source)
-      VALUES (?, ?, 'employee', 13.08, 80.27, 10, ?, ?, 'MOBILE_BACKGROUND')`);
-    insert.run("before-midnight", grant.sessionId, before, before);
-    insert.run("at-midnight", grant.sessionId, at, at);
-    s.env.DB.raw.prepare("UPDATE employee_tracking_sessions SET last_location_sample = ? WHERE id = ?")
-      .run(JSON.stringify({ ...punchGps, latitude: 13.09, accuracyMeters: 10, capturedAt: midnight, receivedAt: at }), grant.sessionId);
-    vi.setSystemTime(midnight + 60_000);
-    expect((await s.request(`${attendance}/check-out`, s.employee.headers, { attendanceId, ...punchGps })).status).toBe(200);
-    vi.setSystemTime(shiftStart + 2 * 86_400_000);
-
-    const detail = (date: string) => `${tracking}/sessions?employeeId=employee&date=${date}&calendarDay=1`;
-    expect(await data(s.request(detail(day), s.adminHeaders))).toMatchObject({
-      sessions: [{ points: [{ recordedAt: before }], latestFix: { recordedAt: before }, actualEndTime: null }],
-      punches: [{ kind: "IN" }],
-    });
-    expect(await data(s.request(detail("2026-11-01"), s.adminHeaders))).toMatchObject({
-      sessions: [{ points: [{ recordedAt: at }], latestFix: { recordedAt: at, latitude: 13.09 }, startedAt: null }],
-      punches: [{ kind: "OUT" }],
-    });
-    expect((await s.request(detail(day), s.other.headers)).status).toBe(403);
-    const manager = await seedUserAndEmployee(s.env, "night-mgr", "night-user", "night@example.test", "PROJECT_MANAGER", "Manager", "NMGR");
-    expect(await data(s.request(detail("2026-11-01"), manager.headers))).toMatchObject({ sessions: [], punches: [] });
-    expect(await data(s.request(`${tracking}/sessions?employeeId=employee&date=${day}`, s.adminHeaders))).toMatchObject({
-      sessions: [{ points: [{ recordedAt: before }, { recordedAt: at }] }], punches: [{ kind: "IN" }, { kind: "OUT" }],
-    });
-
-    // SQLite itself rejects writes, including any accidental cleanup/session updates.
-    s.env.DB.raw.exec("PRAGMA query_only = ON");
-    const previous = await getLiveEmployeeTracking(s.env.DB, null, day);
-    expect(previous.items[0]).toMatchObject({ latestFix: { recordedAt: before },
-      attendanceLocation: { kind: "IN", recordedAt: new Date(shiftStart).toISOString() } });
-    const next = await getLiveEmployeeTracking(s.env.DB, null, "2026-11-01");
-    expect(next.items[0]).toMatchObject({ latestFix: { latitude: 13.09, recordedAt: at },
-      attendanceLocation: { kind: "OUT", recordedAt: new Date(midnight + 60_000).toISOString() } });
-    expect(next.items[0]!.locationStatus).not.toBe("LIVE");
-    const empty = await getLiveEmployeeTracking(s.env.DB, null, "2026-10-30");
-    expect(empty.items.every((item) => !item.latestFix && !item.attendanceLocation)).toBe(true);
-    vi.setSystemTime(shiftStart + 9 * 86_400_000);
-    const expired = await getLiveEmployeeTracking(s.env.DB, null, day);
-    expect(expired.items.every((item) => !item.latestFix && !item.attendanceLocation)).toBe(true);
-  });
-
-  it("validates calendar dates and defaults to today at the IST midnight boundary", async () => {
-    const s = await setup();
-    await s.verification();
-    await s.settings({ dailyCutoffTime: "00:00" });
-    await s.checkIn();
-    const { grant } = await data<{ grant: Grant }>(s.authorize());
-    vi.setSystemTime(shiftStart + 60_000);
-    await s.submit(grant.permit, [point(shiftStart + 30_000)]);
-    const read = (suffix = "") => s.request(`${tracking}/live${suffix}`, s.adminHeaders);
-    for (const invalid of ["", "2026-02-30", "2026-13-01", "2026-1-01", "tomorrow", "2026-11-01"]) {
-      expect((await read(`?date=${invalid}`)).status).toBe(422);
-    }
-    expect(await data(read(`?date=${day}`))).toEqual(await data(read()));
-    vi.setSystemTime(Date.parse("2026-10-31T18:30:00.000Z"));
-    expect((await read("?date=2026-11-01")).status).toBe(200);
-    expect(await data(read("?date=2026-11-01"))).toEqual(await data(read()));
-    expect((await s.request(`${tracking}/live?date=${day}`, {})).status).toBe(401);
-  });
-
   it("scopes employee records and permitted project boundaries, and keeps office boundaries company-only", async () => {
     const s = await setup();
     const manager = await seedUserAndEmployee(s.env, "mgr", "mgr-user", "mgr@example.test", "PROJECT_MANAGER", "Manager", "MGR");
@@ -908,20 +828,12 @@ describe("Live employee tracking dashboard", () => {
       employeeId: "employee", projectId: "tracked-site", sessionId: grant.sessionId,
       geofences: [{ projectId: "tracked-site", radiusMeters: 185 }],
     }], geofences: [{ projectId: "tracked-site", radiusMeters: 205 }] });
-    vi.setSystemTime(shiftStart + 2 * 86_400_000);
-    const historicalPath = `${tracking}/live?date=${day}`;
-    expect(await data(s.request(historicalPath, manager.headers))).toMatchObject({ items: [{
-      employeeId: "employee", projectId: "tracked-site", sessionId: grant.sessionId,
-    }], geofences: [] });
-    expect((await s.request(historicalPath, s.employee.headers)).status).toBe(403);
     expect((await s.request(`${tracking}/live`, s.employee.headers)).status).toBe(403);
     s.env.DB.raw.exec("INSERT INTO user_module_permissions (id, user_id, module_id) VALUES ('mgr-dashboard', 'mgr-user', 'dashboard')");
     expect((await s.request(`${tracking}/live`, manager.headers)).status).toBe(403);
-    expect((await s.request(historicalPath, manager.headers)).status).toBe(403);
     s.env.DB.raw.exec("DELETE FROM user_module_permissions WHERE user_id = 'mgr-user'");
     s.env.DB.raw.exec("UPDATE project_employee_assignments SET removed_at = CURRENT_TIMESTAMP WHERE id = 'manager-tracked-site'");
     expect(await data(s.request(`${tracking}/live`, manager.headers))).toMatchObject({ items: [], geofences: [] });
-    expect(await data(s.request(historicalPath, manager.headers))).toMatchObject({ items: [], geofences: [] });
     expect((await s.request(`${tracking}/sessions/${grant.sessionId}/points`, manager.headers)).status).toBe(404);
   });
 
@@ -939,7 +851,6 @@ describe("Live employee tracking dashboard", () => {
     });
     s.env.DB.raw.prepare('UPDATE "Plan" SET plan_token = ?').run(PLAN_TOKENS.STANDARD);
     expect((await s.request(`${tracking}/live`, s.adminHeaders)).status).toBe(403);
-    expect((await s.request(`${tracking}/live?date=2026-10-30`, s.adminHeaders)).status).toBe(403);
     s.env.DB.raw.prepare('UPDATE "Plan" SET plan_token = ?').run(PLAN_TOKENS.BUSINESS);
     vi.setSystemTime(shiftStart + 9 * 86_400_000);
     expect(await data(s.request(`${tracking}/live`, s.adminHeaders))).toMatchObject({ items: [{ locationStatus: "NOT_STARTED", latestFix: null }] });
@@ -958,11 +869,6 @@ describe("Live employee tracking dashboard", () => {
     });
     expect(await data(second.request(`${tracking}/live?sessionId=${grant.sessionId}`, second.adminHeaders))).toMatchObject({ items: [] });
     expect((await second.request(`${tracking}/sessions/${grant.sessionId}/points`, second.adminHeaders)).status).toBe(404);
-    vi.setSystemTime(shiftStart + 2 * 86_400_000);
-    expect(await data(first.request(`${tracking}/live?date=${day}`, first.adminHeaders))).toMatchObject({
-      items: [{ sessionId: grant.sessionId }],
-    });
-    expect(await data(second.request(`${tracking}/live?date=${day}`, second.adminHeaders))).toMatchObject({ items: [] });
   });
 });
 

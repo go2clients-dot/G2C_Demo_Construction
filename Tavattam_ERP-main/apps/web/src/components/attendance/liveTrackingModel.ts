@@ -26,20 +26,6 @@ export const TRACKING_STATUS_LABELS: Record<LiveLocationStatus, string> = {
   NOT_STARTED: "Not Started",
 };
 
-export function trackingDate(requested: string | null, today: string) {
-  if (!requested || !/^\d{4}-\d{2}-\d{2}$/.test(requested) || requested < "2000-01-01" || requested > today) return today;
-  const parsed = new Date(`${requested}T00:00:00Z`);
-  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === requested ? requested : today;
-}
-
-const recordedTimeFormat = new Intl.DateTimeFormat("en-IN", {
-  timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "medium",
-});
-
-export function formatTrackingRecordedTime(value?: string | null) {
-  return value && Number.isFinite(Date.parse(value)) ? recordedTimeFormat.format(new Date(value)) : "—";
-}
-
 export function statusAt(item: LiveEmployeeTrackingItem, intervalSeconds: number, asOf: number): LiveLocationStatus {
   if (item.locationStatus === "LIVE" &&
       asOf - trackingContactTime(item) > (item.reportingIntervalSeconds ?? intervalSeconds) * EMPLOYEE_TRACKING_STALE_INTERVALS * 1000) return "INTERRUPTED";

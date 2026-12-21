@@ -4,7 +4,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { calculateHaversineDistanceMeters, type LiveEmployeeTrackingItem, type LiveEmployeeTrackingResponse } from "@tavattam/shared";
 import { LiveEmployeeTrackingPanel } from "./LiveEmployeeTrackingPanel";
-import { formatTrackingRecordedTime, trackingDate } from "./liveTrackingModel";
 import { employeeMarkerInitials } from "../../lib/employeeAvatarMarker";
 import { nextRoadBatch, roadMatchRuns, routeEdgeKey, validatedRoadEdges } from "../../lib/googleRoads";
 import { buildMovementTimeline, displayRoutePaths, movementEventAt, playbackPoseAt, buildDailyLocationTimeline, playbackLocationAt, dailyRouteDistance, shiftTrackingDate, filterTrackingItems, recordedRouteSegments, LIVE_TRACKING_ACTIVE_REFRESH_MS, LIVE_TRACKING_REFRESH_MS, LIVE_TRACKING_STATIONARY_REFRESH_MS, liveTrackingRefreshMs, startLiveTrackingPolling, statusAt, trackingHistoryRefreshMs } from "./liveTrackingModel";
@@ -23,26 +22,6 @@ const snapshot: LiveEmployeeTrackingResponse = { asOf: new Date(time).toISOStrin
 afterEach(() => vi.useRealTimers());
 
 describe("Live Tracking dashboard UI", () => {
-  it("defaults to the business date and renders a bounded single-date picker and historical notice", () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-11-30T18:30:00.000Z"));
-    const render = (path: string) => renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [path] }, createElement(LiveEmployeeTrackingPanel)));
-    const todayPage = render("/live-location");
-    expect(todayPage).toContain('aria-label="Location date"');
-    expect(todayPage).toContain('max="2026-12-01"');
-    expect(todayPage).toContain('value="2026-12-01"');
-    expect(todayPage).not.toContain("Automatic refresh paused");
-    const historicalPage = render("/live-location?date=2026-11-29");
-    expect(historicalPage).toContain('value="2026-11-29"');
-    expect(historicalPage).toContain("Historical locations");
-    expect(historicalPage).toContain("Asia/Kolkata (IST)");
-    expect(historicalPage).toContain("Automatic refresh paused");
-    for (const invalid of [null, "", "2026-02-30", "2026-13-01", "2027-01-01", "2026-1-01"]) {
-      expect(trackingDate(invalid, "2026-12-01")).toBe("2026-12-01");
-    }
-    expect(trackingDate("2024-02-29", "2026-12-01")).toBe("2024-02-29");
-    expect(formatTrackingRecordedTime("2026-11-30T18:30:00.000Z")).toContain("1 Dec 2026");
-  });
   it("renders accessible filter and map controls and waits for explicit session selection", () => {
     const page = renderToStaticMarkup(createElement(MemoryRouter, {}, createElement(LiveEmployeeTrackingPanel)));
     for (const label of ["Live Location", "Search employee", "Project", "Department", "Tracking status"]) {
