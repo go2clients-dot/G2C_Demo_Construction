@@ -349,6 +349,37 @@ describe("Project Drafts & Client Auto-Fill API", () => {
     const draftCheckAfterCreate = await env.DB.prepare("SELECT * FROM project_drafts WHERE id = ?").bind(draftId).first();
     expect(draftCheckAfterCreate).toBeNull();
 
+    // Saved drafts coexist with completed projects in both listing paths.
+    const draftCases = [
+      { name: "Grouped budget", agreedValue: "50,00,000", expectedPaise: 500000000 },
+      { name: "Plain budget", agreedValue: "5000000", expectedPaise: 500000000 },
+      { name: "Incomplete budget", expectedPaise: 0 },
+      { name: "Null budget", agreedValue: null, expectedPaise: 0 },
+      { name: "Invalid budget", agreedValue: "50,0,000", expectedPaise: null },
+    ];
+    const savedDrafts: Array<{ id: string; expectedPaise: number | null }> = [];
+    for (const draftCase of draftCases) {
+      const save = await app.request("http://localhost/api/projects/drafts", {
+        method: "POST", headers,
+        body: JSON.stringify({ step: 0, formData: { name: draftCase.name, agreedValue: draftCase.agreedValue } }),
+      }, env);
+      expect(save.status).toBe(201);
+      savedDrafts.push({ id: ((await save.json()) as any).id, expectedPaise: draftCase.expectedPaise });
+    }
+    for (const url of ["http://localhost/api/projects", "http://localhost/api/projects?status=DRAFT"]) {
+      const response = await app.request(url, { method: "GET", headers }, env);
+      expect(response.status).toBe(200);
+      const listing = (await response.json()) as any;
+      for (const draft of savedDrafts) {
+        expect(listing.items.find((item: any) => item.id === draft.id)).toMatchObject({
+          status: "DRAFT", agreedValuePaise: draft.expectedPaise, balancePaise: draft.expectedPaise,
+        });
+      }
+      if (!url.includes("status=DRAFT")) {
+        expect(listing.items.some((item: any) => item.id === createData.id)).toBe(true);
+      }
+    }
+
     // Verify existing client's password was NOT changed or corrupted
     const clientUserCheck = await env.DB.prepare("SELECT password_hash FROM users WHERE id = 'user-client-1'").first() as any;
     expect(clientUserCheck.password_hash).toBe(clientPasswordHash);
