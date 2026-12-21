@@ -14,6 +14,7 @@ type ResetAuditContext = { env: Env; req: { header(name: string): string | undef
 type SchemaObject = { name: string; tbl_name: string; type: "table" | "trigger"; sql: string };
 const activePhase = "phase NOT IN ('COMPLETE','FAILED')";
 const quote = (name: string) => '"' + name.replaceAll('"', '""') + '"';
+const boqDeletionOrder = ["boq_measurements", "boq_items", "boq_sections", "boq_estimate_versions", "boq_estimates"];
 const selectJob = "SELECT id,actor_id,phase,checkpoint FROM erp_reset_jobs";
 const logo = (key: string) => key.startsWith("branding/");
 
@@ -123,7 +124,7 @@ async function resetDatabase(context: ResetAuditContext, job: Job, lease: string
   const checkpoint = JSON.parse(job.checkpoint) as Checkpoint;
   const { tables, triggers } = await schema(db);
   const clear = getResettableSchemaTables(tables);
-  const changedTables = new Set([...clear, "users", "security_audit_logs", "activity_logs", "user_module_permissions", "sessions"]);
+  const changedTables = new Set([...clear, "boq_custom_library_items", "users", "security_audit_logs", "activity_logs", "user_module_permissions", "sessions"]);
   // Suspend application triggers inside this single transaction only, as in restore.
   // This includes immutable ledger guards and derived-record writers. A rollback restores them.
   const guards = triggers.filter(trigger => changedTables.has(trigger.tbl_name) && !trigger.name.startsWith("erp_reset_"));
@@ -142,10 +143,14 @@ async function resetDatabase(context: ResetAuditContext, job: Job, lease: string
       WHERE actor_id IS NOT NULL AND actor_id <> ?`).bind(job.actor_id),
     db.prepare("DELETE FROM sessions"),
     db.prepare("DELETE FROM user_module_permissions"),
+    db.prepare("UPDATE boq_custom_library_items SET created_by=? WHERE created_by<>?").bind(job.actor_id, job.actor_id),
     db.prepare(`UPDATE users SET department=NULL,department_id=NULL,avatar_url=NULL,avatar_r2_key=NULL,address=NULL,
       emergency_contact_number=NULL,bank_account_holder_name=NULL,bank_account_number=NULL,bank_name=NULL,
       bank_ifsc_code=NULL,bank_branch_name=NULL WHERE id=?`).bind(job.actor_id),
-    ...clear.map(table => db.prepare(`DELETE FROM ${quote(table)}`)),
+    ...boqDeletionOrder
+      .filter(table => clear.includes(table)).map(table => db.prepare(`DELETE FROM ${quote(table)}`)),
+    ...clear.filter(table => !boqDeletionOrder.includes(table))
+      .map(table => db.prepare(`DELETE FROM ${quote(table)}`)),
     db.prepare("DELETE FROM system_settings"),
     db.prepare("DELETE FROM users WHERE id <> ?").bind(job.actor_id),
     ...guards.map(trigger => db.prepare(trigger.sql)),

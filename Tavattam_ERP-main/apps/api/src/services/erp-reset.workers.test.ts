@@ -66,6 +66,8 @@ async function fixture() {
       VALUES ('historical-plan-change','super',1,'STANDARD','BUSINESS','fixture','COMPLETE',0)`),
     db.prepare(`INSERT INTO employees (id,employee_code,user_id,full_name,email,contact_number,designation,joining_date)
       VALUES ('employee-admin','EMP-ADM','admin','Admin','admin@example.invalid','9000000005','Manager','2026-01-01')`),
+    db.prepare(`INSERT INTO clients(id,client_code,user_id,full_name,email,contact_number)
+      VALUES ('client','CLIENT-1','client','Client','client@example.invalid','9000000006')`),
     db.prepare("INSERT INTO departments(id,name,code) VALUES ('fixture','Custom','CUSTOM')"),
     db.prepare("UPDATE users SET department_id='fixture' WHERE id='admin'"),
     db.prepare(`INSERT INTO projects(id,project_code,name,project_type,address,agreed_value_paise,created_by)
@@ -86,6 +88,17 @@ async function fixture() {
     db.prepare(`INSERT INTO activity_logs (id,project_id,actor_id,action_type,target_type,target_id)
       VALUES ('activity','project','super','FIXTURE','PROJECT','project')`),
     db.prepare("INSERT INTO task_activity_logs (id,task_id,action,actor_id,actor_name) VALUES ('log','task','FIXTURE','super','Super')"),
+    db.prepare(`INSERT INTO boq_estimates(id,reference_number,client_id,project_type,estimate_date,created_by)
+      VALUES ('estimate','BOQ-1','client','Residential Building','2026-12-06','admin')`),
+    db.prepare("INSERT INTO boq_sections(id,estimate_id,code,name) VALUES ('section','estimate','A','Section')"),
+    db.prepare("INSERT INTO boq_items(id,section_id,item_code,name,unit,formula_type) VALUES ('item','section','A.1','Item','m','MANUAL')"),
+    db.prepare("INSERT INTO boq_measurements(id,item_id,values_json) VALUES ('measurement','item','{}')"),
+    db.prepare(`INSERT INTO boq_estimate_versions(id,estimate_id,version_number,reference_number,snapshot_json,finalized_at,archived_by)
+      VALUES ('version','estimate',1,'BOQ-1','{}','2026-12-06','admin')`),
+    db.prepare(`INSERT INTO boq_custom_library_items
+      (id,category_code,category_name,item_code,name,unit,formula_type,created_by)
+      VALUES ('library-admin','A','Category','A.1','Reusable item','m','MANUAL','admin'),
+      ('library-super','A','Category','A.2','Owned item','m','MANUAL','super')`),
   ]);
   await documents.put(receipt, "receipt");
   await documents.put(branding, "logo");
@@ -117,6 +130,15 @@ async function businessCounts() {
 describe("Safe ERP reset without reset-specific backup", () => {
   beforeAll(fixture, 30_000);
 
+  it("reproduces the original protected-estimate foreign key conflict in isolation", async () => {
+    await expect(db.batch([
+      db.prepare("PRAGMA defer_foreign_keys=ON"),
+      db.prepare("DELETE FROM clients WHERE id='client'"),
+      db.prepare("INSERT INTO erp_restore_guard(id) SELECT 0 WHERE EXISTS (SELECT 1 FROM pragma_foreign_key_check)"),
+    ])).rejects.toThrow();
+    expect(await db.prepare("SELECT COUNT(*) FROM clients WHERE id='client'").first<number>("COUNT(*)")).toBe(1);
+  });
+
   it("requires authorization and does not create a reset backup", async () => {
     for (const role of ["ADMIN", "EMPLOYEE", "CLIENT"] as const) {
       expect((await app(role).active()).status).toBe(403);
@@ -139,7 +161,39 @@ describe("Safe ERP reset without reset-specific backup", () => {
     await db.prepare("DELETE FROM erp_plan_change_jobs WHERE id='active-plan-change'").run();
   });
 
+  it("rolls back ownership and deletion when the database checkpoint fails, then resumes", async () => {
+    const libraryBefore = await db.prepare("SELECT * FROM boq_custom_library_items WHERE id='library-admin'").first<Record<string, unknown>>();
+    const superLibraryBefore = await db.prepare("SELECT * FROM boq_custom_library_items WHERE id='library-super'").first<Record<string, unknown>>();
+    const started = await startReset(context, "super", crypto.randomUUID());
+    expect((await advanceReset(context, started.id, "super")).phase).toBe("DATABASE");
+    await db.prepare(`CREATE TRIGGER reject_reset_completion BEFORE UPDATE ON erp_reset_jobs
+      WHEN NEW.phase='FILES' BEGIN SELECT RAISE(ABORT, 'fixture failure'); END`).run();
+    const interrupted = await advanceReset(context, started.id, "super");
+    expect(interrupted.phase).toBe("DATABASE");
+    expect(interrupted.reason).toContain("Resume");
+    expect(await db.prepare("SELECT created_by FROM boq_custom_library_items WHERE id='library-admin'").first("created_by")).toBe("admin");
+    expect(await db.prepare("SELECT COUNT(*) FROM boq_estimates").first<number>("COUNT(*)")).toBe(1);
+    expect(await db.prepare("SELECT COUNT(*) FROM clients WHERE id='client'").first<number>("COUNT(*)")).toBe(1);
+    expect(await db.prepare("SELECT * FROM boq_custom_library_items WHERE id='library-admin'").first()).toEqual(libraryBefore);
+    await db.prepare("DROP TRIGGER reject_reset_completion").run();
+    expect((await advanceReset(context, started.id, "super")).phase).toBe("FILES");
+    expect((await advanceToStop(started.id)).phase).toBe("COMPLETE");
+    expect(await db.prepare("SELECT created_by FROM boq_custom_library_items WHERE id='library-admin'").first("created_by")).toBe("super");
+    expect(await db.prepare("SELECT * FROM boq_custom_library_items WHERE id='library-admin'").first()).toEqual({ ...libraryBefore, created_by: "super" });
+    expect(await db.prepare("SELECT created_by FROM boq_custom_library_items WHERE id='library-super'").first("created_by")).toBe("super");
+    expect(await db.prepare("SELECT * FROM boq_custom_library_items WHERE id='library-super'").first()).toEqual(superLibraryBefore);
+    expect(await db.prepare("SELECT COUNT(*) FROM boq_custom_library_items").first<number>("COUNT(*)")).toBe(2);
+    for (const table of ["boq_estimates", "boq_estimate_versions", "boq_sections", "boq_items", "boq_measurements"]) {
+      expect(await db.prepare(`SELECT COUNT(*) FROM ${table}`).first<number>("COUNT(*)"), table).toBe(0);
+    }
+    expect(await db.prepare("SELECT COUNT(*) FROM boq_templates").first<number>("COUNT(*)")).toBeGreaterThan(0);
+    expect(await db.prepare("SELECT COUNT(*) FROM boq_template_items").first<number>("COUNT(*)")).toBeGreaterThan(0);
+    expect(await db.prepare("SELECT COUNT(*) FROM users WHERE id='admin'").first<number>("COUNT(*)")).toBe(0);
+    expect((await db.prepare("PRAGMA foreign_key_check").all()).results).toEqual([]);
+  }, 30_000);
+
   it("executes all reset stages and preserves only release artifacts and the initiating Super Admin", async () => {
+    await documents.put("orphan/upload.bin", "repeat reset file");
     const beforeCounts = await businessCounts();
     const started = await startReset(context, "super", crypto.randomUUID());
     expect((await advanceReset(context, started.id, "super")).phase).toBe("DATABASE");
