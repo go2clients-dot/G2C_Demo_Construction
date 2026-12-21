@@ -980,6 +980,19 @@ projectRoutes.get("/stats", async (context) => {
   });
 });
 
+function draftAgreedValuePaise(value: unknown): number | null {
+  if (value === null || value === undefined || value === "") return 0;
+  if (typeof value !== "string" && typeof value !== "number") return null;
+  const amount = String(value).trim();
+  if (!amount) return 0;
+  if (amount.includes(",") && !/^\d{1,3}(?:,\d{2})*,\d{3}(?:\.\d{0,2})?$/.test(amount)) return null;
+  try {
+    return rupeesToPaise(amount.replace(/,/g, ""));
+  } catch {
+    return null;
+  }
+}
+
 projectRoutes.get("/", async (context) => {
   const user = context.get("user");
   if (user.role !== "CLIENT" && !hasModulePermission(user, "projects") &&
@@ -1098,7 +1111,7 @@ projectRoutes.get("/", async (context) => {
         address: form.address || "",
         status: "DRAFT",
         canDeleteDraft: canDeleteProjectDraft(user, d.created_by),
-        agreedValuePaise: form.agreedValue ? rupeesToPaise(form.agreedValue) : 0,
+        agreedValuePaise: draftAgreedValuePaise(form.agreedValue),
         expectedStartDate: form.expectedStartDate || null,
         expectedCompletionDate: form.expectedCompletionDate || null,
         completedAt: null,
@@ -1109,7 +1122,7 @@ projectRoutes.get("/", async (context) => {
         assignedLabourersCount: 0,
         receivedPaise: 0,
         spentPaise: 0,
-        balancePaise: form.agreedValue ? rupeesToPaise(form.agreedValue) : 0,
+        balancePaise: draftAgreedValuePaise(form.agreedValue),
         hasPendingApproval: false,
         pendingStageApprovalsCount: 0,
         isOverdue: false,
@@ -1346,7 +1359,7 @@ projectRoutes.get("/", async (context) => {
         address: form.address || "",
         status: "DRAFT",
         canDeleteDraft: canDeleteProjectDraft(user, d.created_by),
-        agreedValuePaise: form.agreedValue ? rupeesToPaise(form.agreedValue) : 0,
+        agreedValuePaise: draftAgreedValuePaise(form.agreedValue),
         expectedStartDate: form.expectedStartDate || null,
         expectedCompletionDate: form.expectedCompletionDate || null,
         completedAt: null,
@@ -1357,7 +1370,7 @@ projectRoutes.get("/", async (context) => {
         assignedLabourersCount: 0,
         receivedPaise: 0,
         spentPaise: 0,
-        balancePaise: form.agreedValue ? rupeesToPaise(form.agreedValue) : 0,
+        balancePaise: draftAgreedValuePaise(form.agreedValue),
         hasPendingApproval: false,
         pendingStageApprovalsCount: 0,
         isOverdue: false,
