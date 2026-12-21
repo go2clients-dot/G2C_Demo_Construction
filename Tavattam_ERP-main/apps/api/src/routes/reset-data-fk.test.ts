@@ -39,18 +39,20 @@ describe("ERP reset schema registry", () => {
     expect(getUnclassifiedSchemaTables(tables)).toEqual([]);
   });
 
-  it("protects BOQ menu configuration and library values from Reset Data", () => {
-    const boqTables = [
+  it("preserves BOQ templates and library while clearing estimate records", () => {
+    const protectedTables = [
       "boq_templates",
       "boq_template_items",
       "boq_custom_library_items",
+    ];
+    const operationalTables = [
       "boq_estimate_versions",
       "boq_estimates",
       "boq_sections",
       "boq_items",
       "boq_measurements",
     ];
-    expect(getResettableSchemaTables(boqTables)).toEqual([]);
-    expect(boqTables.every((table) => PROTECTED_RESET_TABLES.has(table))).toBe(true);
+    expect(getResettableSchemaTables([...protectedTables, ...operationalTables])).toEqual(operationalTables);
+    expect(protectedTables.every((table) => PROTECTED_RESET_TABLES.has(table))).toBe(true);
   });
 });
