@@ -6,7 +6,7 @@ import { cn } from "../../lib/utils";
 import { API_URL } from "../../lib/api";
 import { createAvatarMarkerIcon, loadEmployeeMarkerPhoto } from "../../lib/employeeAvatarMarker";
 import type { RoadEdges } from "../../lib/googleRoads";
-import { displayRoutePaths, trackingMarkerPosition, TRACKING_STATUS_LABELS, type MovementTimelineEvent, type TrackingRouteSession } from "./liveTrackingModel";
+import { displayRoutePaths, formatTrackingRecordedTime, trackingMarkerPosition, TRACKING_STATUS_LABELS, type MovementTimelineEvent, type TrackingRouteSession } from "./liveTrackingModel";
 
 type Props = {
   items: LiveEmployeeTrackingItem[];
@@ -20,6 +20,7 @@ type Props = {
   eventMarkers?: MovementTimelineEvent[];
   viewerControls?: boolean;
   clusterEmployees?: boolean;
+  historical?: boolean;
   locationClock?: { now: number; intervalSeconds: number };
   roadEdges?: RoadEdges;
   showLatestArrow?: boolean;
@@ -76,7 +77,7 @@ function routePadding(width: number, viewerControls?: boolean, panelOpen?: boole
   return { left: panelOpen ? 280 : 42, right: 78, top: 38, bottom: 85 };
 }
 
-export function LiveEmployeeTrackingMap({ items, geofences, history, routes, selectedId, viewportKey, onSelect, className, latestLocation, focusedLocation, eventMarkers, viewerControls, clusterEmployees = false, locationClock, roadEdges = noRoadEdges, focusLocation, followPlayback, panelOpen, highlightedPath, showLatestArrow = true, describeCheckpoint, getCheckpointAddress }: Props) {
+export function LiveEmployeeTrackingMap({ items, geofences, history, routes, selectedId, viewportKey, onSelect, className, latestLocation, focusedLocation, eventMarkers, viewerControls, clusterEmployees = false, historical = false, locationClock, roadEdges = noRoadEdges, focusLocation, followPlayback, panelOpen, highlightedPath, showLatestArrow = true, describeCheckpoint, getCheckpointAddress }: Props) {
   const element = useRef<HTMLDivElement>(null);
   const fitted = useRef<string | null>(null);
   const routeBounds = useRef<google.maps.LatLngBounds | null>(null);
@@ -161,7 +162,9 @@ export function LiveEmployeeTrackingMap({ items, geofences, history, routes, sel
             const button = document.createElement("button");
             button.type = "button";
             button.className = "block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-blue-50";
-            button.textContent = member.item.fullName;
+            button.textContent = historical
+              ? `${member.item.fullName} · Recorded ${formatTrackingRecordedTime(member.location.recordedAt)} IST`
+              : member.item.fullName;
             button.onclick = () => onSelect(member.item.employeeId);
             list.append(button);
           }
@@ -172,7 +175,7 @@ export function LiveEmployeeTrackingMap({ items, geofences, history, routes, sel
       }
       const selected = item.employeeId === selectedId;
       const clock = locationClockRef.current;
-      const livePosition = item.locationStatus === "LIVE" && location === item.latestFix &&
+      const livePosition = !historical && item.locationStatus === "LIVE" && location === item.latestFix &&
         (!clock || clock.now - Date.parse(location.recordedAt) <=
           (item.reportingIntervalSeconds ?? clock.intervalSeconds) * EMPLOYEE_TRACKING_STALE_INTERVALS * 1000);
       const color = livePosition ? "#047857" : "#64748b";
@@ -180,14 +183,15 @@ export function LiveEmployeeTrackingMap({ items, geofences, history, routes, sel
       const nextPosition = position(location);
       const previousPosition = markerPositions.current.get(item.employeeId);
       const pin = new maps.Marker({
-        map, position: previousPosition ?? nextPosition, clickable: true, zIndex: selected ? 30 : 10,
-        title: `${item.fullName} · ${livePosition ? "Live" : "Last known location"}${item.locationStatus === "LIVE" ? "" : ` · ${TRACKING_STATUS_LABELS[item.locationStatus]}`}`,
+        map, position: historical ? nextPosition : previousPosition ?? nextPosition, clickable: true, zIndex: selected ? 30 : 10,
+        title: historical ? `${item.fullName} · Historical location · Recorded ${formatTrackingRecordedTime(location.recordedAt)} IST`
+          : `${item.fullName} · ${livePosition ? "Live" : "Last known location"}${item.locationStatus === "LIVE" ? "" : ` · ${TRACKING_STATUS_LABELS[item.locationStatus]}`}`,
         label: clusterEmployees && groups.length <= 8 && zoom >= 12
           ? { text: shortName, color: "#17243b", fontSize: "11px", fontWeight: "600" } : undefined,
         icon: createAvatarMarkerIcon(maps, item.fullName, color, selected),
       });
-      markerPositions.current.set(item.employeeId, nextPosition);
-      if (previousPosition && (previousPosition.lat !== nextPosition.lat || previousPosition.lng !== nextPosition.lng)) {
+      if (!historical) markerPositions.current.set(item.employeeId, nextPosition);
+      if (!historical && previousPosition && (previousPosition.lat !== nextPosition.lat || previousPosition.lng !== nextPosition.lng)) {
         const started = performance.now();
         const animate = (frameTime: number) => {
           if (cancelled) return;
@@ -319,7 +323,7 @@ export function LiveEmployeeTrackingMap({ items, geofences, history, routes, sel
       for (const listener of listeners) listener.remove();
       for (const overlay of overlays) overlay.setMap(null);
     };
-  }, [map, items, geofences, selectedId, history, routes, viewportKey, onSelect, latestLocation, eventMarkers, roadEdges, showLatestArrow, describeCheckpoint, getCheckpointAddress, viewerControls, panelOpen, clusterEmployees, zoom]);
+  }, [map, items, geofences, selectedId, history, routes, viewportKey, onSelect, latestLocation, eventMarkers, roadEdges, showLatestArrow, describeCheckpoint, getCheckpointAddress, viewerControls, panelOpen, clusterEmployees, historical, zoom]);
 
   useEffect(() => {
     if (!map || !viewerControls) return;

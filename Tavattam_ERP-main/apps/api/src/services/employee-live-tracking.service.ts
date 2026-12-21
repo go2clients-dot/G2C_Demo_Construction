@@ -142,6 +142,12 @@ function getAttendanceLocation(row: LiveRow, cutoff: string, asOf: string): Atte
   return null;
 }
 
+// Attendance uses Asia/Kolkata. GPS timestamps are stored as UTC ISO strings.
+export function trackingDayBounds(date: string) {
+  const midnight = Date.parse(`${date}T00:00:00+05:30`);
+  return { start: new Date(midnight).toISOString(), end: new Date(midnight + 86_400_000).toISOString() };
+}
+
 export async function getLiveEmployeeTracking(db: D1Database, managerId: string | null, requestedDate?: string): Promise<LiveEmployeeTrackingResponse> {
   const now = Date.now();
   const asOf = new Date(now).toISOString();
@@ -150,6 +156,11 @@ export async function getLiveEmployeeTracking(db: D1Database, managerId: string 
   const live = date === today;
   const [settings, geofences] = await Promise.all([getBackgroundTrackingSettings(db), live ? loadCurrentGeofences(db, managerId) : []]);
   const cutoff = trackingRetentionCutoff(settings.retentionDays);
+  // Keep today's overnight/live behavior; bound historical evidence to [start, end).
+  const { start: dayStart, end: dayEnd } = trackingDayBounds(date);
+  const evidenceStart = live || cutoff > dayStart ? cutoff : dayStart;
+  const evidenceEnd = live ? asOf : new Date(Date.parse(dayEnd) - 1).toISOString();
+  const recordedTime = (time?: string | null) => live || (time && time >= evidenceStart && time <= evidenceEnd) ? time : null;
 
   const work = await trackingWorkSource(db);
   const deadline = work.deadline(attendanceTrackingDeadline);
@@ -159,7 +170,8 @@ export async function getLiveEmployeeTracking(db: D1Database, managerId: string 
   // The request's authenticated D1 binding is the company boundary. Project checks also
   // require the manager and employee to share the specific recorded project.
   const rows = await db.prepare(`
-    WITH inputs AS (SELECT ? AS day, ? AS live, ? AS as_of, ? AS retained_since, ? AS manager_id),
+    WITH inputs AS (SELECT ? AS day, ? AS live, ? AS as_of, ? AS retained_since, ? AS manager_id,
+      ? AS day_start, ? AS day_end),
     roster AS (
       SELECT e.id AS employeeId, e.full_name AS fullName, e.employee_code AS employeeCode,
         e.department_id AS departmentId, d.name AS departmentName, u.avatar_url AS avatarUrl,
@@ -174,7 +186,9 @@ export async function getLiveEmployeeTracking(db: D1Database, managerId: string 
       WHERE EXISTS (SELECT 1 FROM employee_tracking_settings ts, json_each(ts.eligible_employee_ids) eligible
         WHERE ts.id = 'default' AND ts.mobile_enabled = 1 AND eligible.value = e.id)
       OR (NOT i.live AND EXISTS (SELECT 1 FROM employee_tracking_sessions old
-        WHERE old.employee_id = e.id AND old.session_date = i.day AND old.mobile_tracking = 1
+        WHERE old.employee_id = e.id AND old.session_date BETWEEN date(i.day, '-1 day') AND i.day AND old.mobile_tracking = 1
+          AND julianday(old.started_at) < julianday(i.day_end)
+          AND julianday(COALESCE(old.actual_end_time, old.configured_cutoff_at)) >= julianday(i.day_start)
           AND julianday(COALESCE(old.actual_end_time, old.configured_cutoff_at)) >= julianday(i.retained_since)
           AND ${trackingProjectScope("old.employee_id", "old.project_id", "i.manager_id")}))
     ), punches AS (
@@ -200,7 +214,7 @@ export async function getLiveEmployeeTracking(db: D1Database, managerId: string 
           COALESCE(julianday(ear.checkout_expired_at), 1e9), COALESCE(julianday(tr.actual_end_time), 1e9),
           COALESCE(julianday(${effectiveCutoff}), 1e9)) AS pointEnd
       FROM inputs i
-      JOIN ${work.table} ear ON ear.attendance_date BETWEEN date(i.day, CASE WHEN i.live THEN '-1 day' ELSE '+0 days' END) AND i.day
+      JOIN ${work.table} ear ON ear.attendance_date BETWEEN date(i.day, '-1 day') AND i.day
       JOIN roster ON roster.employeeId = ear.employee_id
       JOIN employees e ON e.id = ear.employee_id JOIN users u ON u.id = e.user_id
       LEFT JOIN shifts s ON s.id = ear.shift_id
@@ -209,8 +223,10 @@ export async function getLiveEmployeeTracking(db: D1Database, managerId: string 
       WHERE ear.check_in_mode = 'AUTOMATED' AND ear.check_in_time IS NOT NULL
         AND julianday(ear.check_in_time) <= julianday(i.as_of)
         AND (i.live OR tr.id IS NOT NULL OR COALESCE(ear.check_out_time, ear.check_in_time) >= i.retained_since)
-        AND (ear.attendance_date = i.day OR i.live AND (${overnightShift}${work.overtime ? " OR ear.overtime_session_id IS NOT NULL" : ""}) AND
-          (julianday(${deadline}) > julianday(i.as_of)))
+        AND (i.live AND (ear.attendance_date = i.day OR (${overnightShift}${work.overtime ? " OR ear.overtime_session_id IS NOT NULL" : ""})
+            AND julianday(${deadline}) > julianday(i.as_of))
+          OR NOT i.live AND ear.check_in_time < i.day_end
+            AND (ear.check_out_time >= i.day_start OR (ear.check_out_time IS NULL AND ${deadline} > i.day_start)))
     ), ranked AS (
       SELECT punches.*,
         ROW_NUMBER() OVER (PARTITION BY employeeId ORDER BY isOpen DESC, checkInTime DESC, sessionId DESC) AS rank
@@ -221,7 +237,7 @@ export async function getLiveEmployeeTracking(db: D1Database, managerId: string 
         ranked.outLat, ranked.outLng, ranked.snapshot, ranked.sessionId, ranked.trackingStartedAt,
         ranked.projectId, ranked.isOpen, ranked.windowEnded, ranked.stopReason, ranked.trackingStatus, ranked.lastInterruption,
         ranked.lastInterruptionAt, ranked.lastHeartbeatAt, ranked.lastLocationSample, ranked.authorizationActive, ranked.pointEnd
-      FROM roster CROSS JOIN inputs i LEFT JOIN ranked ON ranked.employeeId = roster.employeeId AND ranked.rank = 1
+      FROM roster CROSS JOIN inputs i LEFT JOIN ranked ON ranked.employeeId = roster.employeeId AND (NOT i.live OR ranked.rank = 1)
       WHERE i.manager_id IS NULL OR json_array_length(roster.projectsJson) > 0
     )
     SELECT scoped.*, p.name AS projectName, fix.latitude, fix.longitude, fix.accuracy_meters AS accuracyMeters,
@@ -235,15 +251,17 @@ export async function getLiveEmployeeTracking(db: D1Database, managerId: string 
         AND pt.location_source IN ('MOBILE_BACKGROUND', 'MOBILE_BACKGROUND_VEHICLE', 'MOBILE_STATIONARY',
           'BROWSER_FOREGROUND', 'BROWSER_FOREGROUND_VEHICLE', 'BROWSER_STATIONARY') AND pt.recorded_at >= i.retained_since
         AND pt.recorded_at >= scoped.trackingStartedAt AND julianday(pt.recorded_at) <= scoped.pointEnd
+        AND (i.live OR (pt.recorded_at >= i.day_start AND pt.recorded_at < i.day_end))
       ORDER BY pt.recorded_at DESC, pt.id DESC LIMIT 1
     )
-    ORDER BY fullName COLLATE NOCASE, employeeId`)
-    .bind(date, Number(live), asOf, cutoff, managerId).all<LiveRow>();
+    ORDER BY fullName COLLATE NOCASE, employeeId, checkInTime DESC, sessionId DESC`)
+    .bind(date, Number(live), asOf, cutoff, managerId, dayStart, dayEnd).all<LiveRow>();
 
   const items = (rows.results ?? []).map((row): LiveEmployeeTrackingItem => {
     const point = getFix(row);
     const sample = row.trackingStartedAt && row.pointEndAt ? readLatestTrackingFix(row.lastLocationSample,
-      Math.max(Date.parse(cutoff), Date.parse(row.trackingStartedAt)), Date.parse(row.pointEndAt)) : null;
+      Math.max(Date.parse(evidenceStart), Date.parse(row.trackingStartedAt)),
+      Math.min(Date.parse(evidenceEnd), Date.parse(row.pointEndAt))) : null;
     const latestFix = sample && (!point || sample.recordedAt >= point.recordedAt) ? sample : point;
     const reportingIntervalSeconds = trackingReportingInterval(row.lastLocationSample, settings.intervalSeconds);
     const status = live ? getStatus(row, latestFix, now, reportingIntervalSeconds) : row.checkInTime ? "ENDED" : "UNAVAILABLE";
@@ -252,12 +270,26 @@ export async function getLiveEmployeeTracking(db: D1Database, managerId: string 
       employeeId: row.employeeId, fullName: row.fullName, employeeCode: row.employeeCode,
       departmentId: row.departmentId, departmentName: row.departmentName, projectId: row.projectId, projectName: row.projectName,
       avatarUrl: row.avatarUrl, attendanceDate: row.attendanceDate,
-      checkInTime: original ? original.checkIn : row.checkInTime, checkOutTime: original ? original.checkOut : row.checkOutTime,
-      attendanceLocation: getAttendanceLocation(row, cutoff, asOf), sessionId: row.sessionId, lastInterruption: row.lastInterruption,
-      latestFix, lastHeartbeatAt: row.lastHeartbeatAt, ...(reportingIntervalSeconds !== settings.intervalSeconds && { reportingIntervalSeconds }), status, locationStatus: getLocationStatus(row, status),
+      checkInTime: recordedTime(original ? original.checkIn : row.checkInTime) ?? null,
+      checkOutTime: recordedTime(original ? original.checkOut : row.checkOutTime) ?? null,
+      attendanceLocation: getAttendanceLocation(row, evidenceStart, evidenceEnd), sessionId: row.sessionId, lastInterruption: row.lastInterruption,
+      latestFix, lastHeartbeatAt: recordedTime(row.lastHeartbeatAt), ...(reportingIntervalSeconds !== settings.intervalSeconds && { reportingIntervalSeconds }), status, locationStatus: getLocationStatus(row, status),
       projects: JSON.parse(row.projectsJson) as LiveEmployeeTrackingItem["projects"],
       geofences: getSnapshotGeofences(row, managerId === null),
     };
   });
-  return { asOf, intervalSeconds: settings.intervalSeconds, items, geofences };
+  if (live) return { asOf, intervalSeconds: settings.intervalSeconds, items, geofences };
+
+  // An employee can have regular, overnight and overtime sessions on one calendar
+  // day. Select by recorded location time, not by which session started last.
+  const latestByEmployee = new Map<string, LiveEmployeeTrackingItem>();
+  const locationTime = (item: LiveEmployeeTrackingItem) => Math.max(
+    item.latestFix ? Date.parse(item.latestFix.recordedAt) : -Infinity,
+    item.attendanceLocation ? Date.parse(item.attendanceLocation.recordedAt) : -Infinity,
+  );
+  for (const item of items) {
+    const previous = latestByEmployee.get(item.employeeId);
+    if (!previous || locationTime(item) > locationTime(previous)) latestByEmployee.set(item.employeeId, item);
+  }
+  return { asOf, intervalSeconds: settings.intervalSeconds, items: [...latestByEmployee.values()], geofences };
 }

@@ -21,7 +21,7 @@ import {
 } from "../services/employee-tracking.service";
 import { trackingWorkSource } from "../services/employee-overtime-sessions.service";
 import { readAttendanceJson } from "../services/employee-leave-calendar.service";
-import { getLiveEmployeeTracking } from "../services/employee-live-tracking.service";
+import { getLiveEmployeeTracking, trackingDayBounds } from "../services/employee-live-tracking.service";
 import { matchEmployeeRoads } from "../services/employee-road-matching.service";
 import type { AppBindings, AuthUser } from "../types";
 
@@ -168,14 +168,15 @@ const historyTables = (work: Awaited<ReturnType<typeof trackingWorkSource>>) => 
   LEFT JOIN shifts s ON s.id = ear.shift_id`;
 
 type HistoryPoint = { sessionId: string; recordedAt: string; receivedAt: string; latitude: number; longitude: number; accuracyMeters: number } & Record<string, unknown>;
-async function sessionPoints(db: D1Database, ids: string[], cutoff: string) {
+async function sessionPoints(db: D1Database, ids: string[], cutoff: string, until?: string) {
   if (!ids.length) return new Map<string, HistoryPoint[]>();
 
   const rows = await db.prepare(`SELECT id, session_id AS sessionId, employee_id AS employeeId, latitude, longitude,
       accuracy_meters AS accuracyMeters, recorded_at AS recordedAt, received_at AS receivedAt,
       location_source AS locationSource, distance_from_prev_meters AS distanceFromPrevMeters, is_gap_start AS isGapStart
     FROM employee_tracking_points WHERE session_id IN (SELECT value FROM json_each(?)) AND julianday(recorded_at) >= julianday(?)
-    ORDER BY session_id, recorded_at`).bind(JSON.stringify(ids), cutoff).all<HistoryPoint>();
+      ${until ? "AND recorded_at < ?" : ""}
+    ORDER BY session_id, recorded_at`).bind(JSON.stringify(ids), cutoff, ...(until ? [until] : [])).all<HistoryPoint>();
   const bySession = new Map<string, HistoryPoint[]>();
   for (const point of rows.results ?? []) {
     const points = bySession.get(point.sessionId);
@@ -189,7 +190,7 @@ type HistoryRow = { id: string; employeeId: string; sessionStatus: string; start
   lastRecordedAt: string | null; lastHeartbeatAt: string | null; lastLocationSample: string | null;
   lastInterruptionAt: string | null; actualEndTime?: string | null };
 
-function formatTrackingHistory<T extends HistoryRow>(session: T, points: HistoryPoint[], intervalSeconds: number, cutoff: string) {
+function formatTrackingHistory<T extends HistoryRow>(session: T, points: HistoryPoint[], intervalSeconds: number, cutoff: string, until?: string) {
   const now = Date.now();
   const expired = Date.parse(session.configuredCutoffAt) <= now;
   const { lastLocationSample, ...history } = session;
@@ -202,7 +203,7 @@ function formatTrackingHistory<T extends HistoryRow>(session: T, points: History
     Date.parse(point.recordedAt) >= Date.parse(session.startedAt) && Date.parse(point.recordedAt) <= end);
   const last = points[points.length - 1];
   const latestSample = readLatestTrackingFix(lastLocationSample, Math.max(Date.parse(cutoff), Date.parse(session.startedAt)),
-    end);
+    until ? Math.min(end, Date.parse(until) - 1) : end);
   const cutoffReached = expired && session.sessionStatus === "ACTIVE";
   return { ...history, ...(cutoffReached && { sessionStatus: "COMPLETED", actualEndTime: session.configuredCutoffAt, stopReason: "ATTENDANCE_WINDOW_ENDED" }),
     stale, reportingIntervalSeconds, adaptiveSampling, latestFix: latestSample && (!last || latestSample.recordedAt >= last.recordedAt) ? latestSample
@@ -230,14 +231,14 @@ async function scopedHistorySession(db: D1Database, id: string, scope: ReturnTyp
   return row;
 }
 
-async function attendanceEvidence(db: D1Database, employeeId: string, date: string, managerId: string | null, cutoff: string) {
+async function attendanceEvidence(db: D1Database, employeeId: string, date: string, managerId: string | null, cutoff: string, until?: string) {
   const work = await trackingWorkSource(db);
-  const row = await db.prepare(`SELECT ear.check_in_time AS checkIn, ear.check_out_time AS checkOut,
+  const rows = await db.prepare(`SELECT ear.check_in_time AS checkIn, ear.check_out_time AS checkOut,
     ear.check_in_latitude AS inLat, ear.check_in_longitude AS inLng,
     ear.check_out_latitude AS outLat, ear.check_out_longitude AS outLng, ear.shift_snapshot AS snapshot
-    FROM employee_attendance_records ear LEFT JOIN employee_tracking_sessions tr
+    FROM ${until ? work.table : "employee_attendance_records"} ear LEFT JOIN employee_tracking_sessions tr
       ON ${work.key} = ear.id AND tr.employee_id = ear.employee_id AND tr.mobile_tracking = 1
-    WHERE ear.employee_id = ? AND ear.attendance_date = ? AND ear.check_in_mode = 'AUTOMATED'
+    WHERE ear.employee_id = ? AND ear.attendance_date BETWEEN date(?, '${until ? "-1 day" : "+0 days"}') AND ? AND ear.check_in_mode = 'AUTOMATED'
       AND (ear.check_in_time >= ? OR ear.check_out_time >= ?)
       AND (tr.id IS NOT NULL OR EXISTS (
         SELECT 1 FROM employee_tracking_settings ts, json_each(ts.eligible_employee_ids) eligible
@@ -246,23 +247,25 @@ async function attendanceEvidence(db: D1Database, employeeId: string, date: stri
         WHEN ear.authorized_location_type = 'PROJECT' AND
           (ear.geofence_results IS NULL OR json_extract(ear.geofence_results, '$.checkIn.status') = 'INSIDE')
         THEN ear.authorized_project_id END`, "?")}`)
-    .bind(employeeId, date, cutoff, cutoff, managerId, managerId)
-    .first<{ checkIn: string | null; checkOut: string | null; inLat: number | null; inLng: number | null;
+    .bind(employeeId, date, date, cutoff, cutoff, managerId, managerId)
+    .all<{ checkIn: string | null; checkOut: string | null; inLat: number | null; inLng: number | null;
       outLat: number | null; outLng: number | null; snapshot: string | null }>();
-  if (!row) return { punches: [] };
-  const original = readAttendanceJson<{ originalPunches?: { checkIn: string | null; checkOut: string | null } }>(row.snapshot)?.originalPunches;
   const markers: AttendanceLocationMarker[] = [];
   const append = (kind: "IN" | "OUT", latitude: number | null, longitude: number | null, recordedAt: string | null) => {
     if (recordedAt && Date.parse(recordedAt) >= Date.parse(cutoff) && hasValidGpsCoordinates(latitude, longitude)) {
       markers.push({ kind, latitude: latitude!, longitude: longitude!, recordedAt });
     }
   };
-  const retained = (time: string | null) => time && Date.parse(time) >= Date.parse(cutoff) ? time : null;
-  const checkIn = retained(original ? original.checkIn : row.checkIn);
-  const checkOut = retained(original ? original.checkOut : row.checkOut);
-  append("IN", row.inLat, row.inLng, checkIn);
-  append("OUT", row.outLat, row.outLng, checkOut);
-  return { punches: markers, attendance: { checkIn, checkOut } };
+  const retained = (time: string | null) => time && Date.parse(time) >= Date.parse(cutoff) && (!until || time < until) ? time : null;
+  for (const punch of rows.results) {
+    const original = readAttendanceJson<{ originalPunches?: { checkIn: string | null; checkOut: string | null } }>(punch.snapshot)?.originalPunches;
+    const checkIn = retained(original ? original.checkIn : punch.checkIn);
+    const checkOut = retained(original ? original.checkOut : punch.checkOut);
+    append("IN", punch.inLat, punch.inLng, checkIn);
+    append("OUT", punch.outLat, punch.outLng, checkOut);
+    if (!until) return { punches: markers, attendance: { checkIn, checkOut } };
+  }
+  return { punches: markers };
 }
 
 employeeTrackingRoutes.get("/sessions", async (context) => {
@@ -272,18 +275,30 @@ employeeTrackingRoutes.get("/sessions", async (context) => {
   const cutoff = trackingRetentionCutoff(retentionDays);
   const date = context.req.query("date") || getKolkataTodayIso();
   if (!z.iso.date().safeParse(date).success) throw new ApiError(422, "INVALID_DATE", "Choose a valid attendance date.");
+  // Only the team map opts in. Attendance and self history still follow whole shifts.
+  const day = context.req.query("calendarDay") === "1" && context.req.query("scope") !== "self" && date < getKolkataTodayIso()
+    ? trackingDayBounds(date) : undefined;
+  const from = day && day.start > cutoff ? day.start : cutoff;
   const project = context.req.query("projectId") || null;
   const status = context.req.query("status") || null;
   const work = await trackingWorkSource(context.env.DB);
   const rows = await context.env.DB.prepare(`SELECT ${sessionColumns(work)} ${historyTables(work)}
-    WHERE ${projectScope} AND ${retentionScope} AND tr.session_date = ?
+    WHERE ${projectScope} AND ${retentionScope} AND ${day ? "tr.started_at < ?" : "tr.session_date = ?"}
       AND (? IS NULL OR tr.employee_id = ?) AND (? IS NULL OR tr.project_id = ?)
       AND (? IS NULL OR tr.session_status = ?) ORDER BY tr.started_at DESC LIMIT 200`)
-    .bind(managerId, managerId, cutoff, date, employeeId, employeeId, project, project, status, status).all<HistoryRow>();
+    .bind(managerId, managerId, from, day?.end ?? date, employeeId, employeeId, project, project, status, status).all<HistoryRow>();
   const sessionsFound = rows.results ?? [];
-  const points = await sessionPoints(context.env.DB, sessionsFound.map((row) => row.id), cutoff);
-  const sessions = sessionsFound.map((row) => formatTrackingHistory(row, points.get(row.id) ?? [], intervalSeconds, cutoff));
-  const evidence = employeeId ? await attendanceEvidence(context.env.DB, employeeId, date, managerId, cutoff) : { punches: [] };
+  const points = await sessionPoints(context.env.DB, sessionsFound.map((row) => row.id), from, day?.end);
+  const sessions = sessionsFound.map((row) => {
+    const session = formatTrackingHistory(row, points.get(row.id) ?? [], intervalSeconds, from, day?.end);
+    if (!day) return session;
+    const inDay = (value?: string | null) => value && value >= from && value < day.end ? value : null;
+    return { ...session, startedAt: inDay(session.startedAt), actualEndTime: inDay(session.actualEndTime),
+      configuredCutoffAt: inDay(session.configuredCutoffAt), lastHeartbeatAt: inDay(session.lastHeartbeatAt),
+      lastInterruptionAt: inDay(session.lastInterruptionAt), lastRecordedAt: session.latestFix?.recordedAt ?? null,
+      sessionStatus: session.sessionStatus === "ACTIVE" ? "COMPLETED" : session.sessionStatus };
+  }).filter((session) => !day || session.latestFix);
+  const evidence = employeeId ? await attendanceEvidence(context.env.DB, employeeId, date, managerId, from, day?.end) : { punches: [] };
   return context.json({ sessions, ...evidence, intervalSeconds });
 });
 
