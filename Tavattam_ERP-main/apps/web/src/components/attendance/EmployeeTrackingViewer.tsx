@@ -176,7 +176,7 @@ export function EmployeeTrackingPanel({ employeeId, employeeName, date, onDateCh
         <TrackingDateControls date={date} onDateChange={onDateChange}>{employeeSelector}</TrackingDateControls>
       </div>
       <div className="min-h-0 flex-1 overflow-hidden">
-        <TrackingDay employeeId={employeeId} employeeName={employeeName} overview={overview} self={self} refreshSignal={refreshSignal}
+        <TrackingDay key={`${employeeId}:${date}`} employeeId={employeeId} employeeName={employeeName} overview={overview} self={self} refreshSignal={refreshSignal}
           date={date} live={date === getKolkataTodayIso()} embedded keepEmptyMap={standalone} />
       </div>
     </div>
