@@ -16,10 +16,12 @@ export function LiveEmployeeTrackingPanel({ selfId }: { selfId?: string }) {
   const today = getKolkataTodayIso();
   const selectedId = selfId ?? query.get("employeeId");
   const requestedDate = query.get("date");
+  const parsedDate = requestedDate ? Date.parse(`${requestedDate}T00:00:00Z`) : NaN;
   const date = requestedDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate) &&
-    requestedDate >= "2000-01-01" && requestedDate <= today && Number.isFinite(Date.parse(requestedDate)) ? requestedDate : today;
-  const live = !selectedId;
-  const rosterDate = live ? today : date;
+    requestedDate >= "2000-01-01" && requestedDate <= today && Number.isFinite(parsedDate) &&
+    new Date(parsedDate).toISOString().slice(0, 10) === requestedDate ? requestedDate : today;
+  const live = !selectedId && date === today;
+  const rosterDate = date;
   const [overview, setOverview] = useState<{ date: string; snapshot?: LiveEmployeeTrackingResponse; error?: boolean }>();
   const [now, setNow] = useState(0);
   const [filters, setFilters] = useState(emptyFilters);
@@ -27,7 +29,7 @@ export function LiveEmployeeTrackingPanel({ selfId }: { selfId?: string }) {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshSignal, setRefreshSignal] = useState(0);
-  const [lastSuccessfulRefresh, setLastSuccessfulRefresh] = useState<string>();
+  const [lastSuccessfulRefresh, setLastSuccessfulRefresh] = useState<{ date: string; time: string }>();
   const pollingRef = useRef<ReturnType<typeof startLiveTrackingPolling<LiveEmployeeTrackingResponse>> | undefined>(undefined);
   const snapshot = overview?.date === rosterDate ? overview.snapshot : undefined;
   const overviewError = overview?.date === rosterDate && overview.error;
@@ -45,7 +47,7 @@ export function LiveEmployeeTrackingPanel({ selfId }: { selfId?: string }) {
         const server = Date.parse(response.asOf) + roundTripMs;
         const browser = performance.now();
         setOverview({ date: rosterDate, snapshot: response });
-        setLastSuccessfulRefresh(new Date().toISOString());
+        setLastSuccessfulRefresh({ date: rosterDate, time: new Date().toISOString() });
         if (live) {
           setNow(server);
           clearInterval(clock);
@@ -73,8 +75,8 @@ export function LiveEmployeeTrackingPanel({ selfId }: { selfId?: string }) {
   const openTimeline = useCallback((id: string) => {
     setSearchOpen(false);
     setFiltersOpen(false);
-    setQuery({ employeeId: id });
-  }, [setQuery]);
+    setQuery({ employeeId: id, date });
+  }, [date, setQuery]);
 
   const changeDate = (value: string) => {
     setQuery(selectedId && !selfId ? { employeeId: selectedId, date: value } : { date: value });
@@ -116,7 +118,7 @@ export function LiveEmployeeTrackingPanel({ selfId }: { selfId?: string }) {
       </Button>
     </div>
     <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-600" aria-live="polite">
-      <span>Last successful dashboard refresh: {formatRefreshTime(lastSuccessfulRefresh)}</span>
+      <span>Last successful dashboard refresh: {formatRefreshTime(lastSuccessfulRefresh?.date === rosterDate ? lastSuccessfulRefresh.time : undefined)}</span>
       {selectedId && <>
         <span>Last location received: {formatRefreshTime(selectedFixTime)}</span>
         <span>Last tracking heartbeat: {formatRefreshTime(selectedHeartbeatTime)}</span>
@@ -125,7 +127,7 @@ export function LiveEmployeeTrackingPanel({ selfId }: { selfId?: string }) {
     {selectedId ? <EmployeeTrackingPanel employeeId={selectedId} employeeName={selected?.fullName} date={date}
       onDateChange={changeDate} standalone overview={selected?.attendanceDate === date ? selected : undefined} refreshSignal={refreshSignal}
       employeeSelector={<>
-        <Button type="button" variant="secondary" className="h-8 px-2 text-xs" onClick={() => setQuery({})}>
+        <Button type="button" variant="secondary" className="h-8 px-2 text-xs" onClick={() => setQuery({ date })}>
           <ArrowLeft size={15} aria-hidden="true" /> All employees
         </Button>
         <select aria-label="Tracking employee" className="field h-8 max-w-[min(12rem,46vw)] text-xs" value={selectedId}
@@ -136,7 +138,7 @@ export function LiveEmployeeTrackingPanel({ selfId }: { selfId?: string }) {
       </>} /> : <div className="relative h-[max(25rem,calc(100dvh-9rem))]">
       <LiveEmployeeTrackingMap items={located} geofences={noGeofences} selectedId={null} clusterEmployees
         locationClock={{ now, intervalSeconds: interval }}
-        viewportKey={JSON.stringify(located.map((item) => item.employeeId).sort())}
+        viewportKey={JSON.stringify([date, ...located.map((item) => item.employeeId).sort()])}
         onSelect={openTimeline} className="h-full" />
       <div className="absolute left-2 top-2 z-20 flex max-w-[calc(100%-1rem)] items-start gap-1.5 sm:left-3 sm:top-3">
         <div className="relative w-[min(16rem,52vw)]"
@@ -162,6 +164,11 @@ export function LiveEmployeeTrackingPanel({ selfId }: { selfId?: string }) {
           aria-controls="location-map-filters" onClick={() => { setSearchOpen(false); setFiltersOpen(!filtersOpen); }}>
           <SlidersHorizontal size={15} aria-hidden="true" /> Filters
         </Button>
+        <Input type="date" aria-label="Location date" className="h-9 w-[8.75rem] bg-white px-1.5 text-xs shadow-sm"
+          value={date} min="2000-01-01" max={today} onChange={(event) => {
+            const next = event.target.value;
+            if (next >= "2000-01-01" && next <= today) changeDate(next);
+          }} />
         <div id="location-map-filters" hidden={!filtersOpen}
           className="absolute left-0 top-full mt-1 w-64 max-w-full space-y-2 rounded-lg border border-slate-200 bg-white p-3 shadow-lg">
           <label className="block text-xs">Department

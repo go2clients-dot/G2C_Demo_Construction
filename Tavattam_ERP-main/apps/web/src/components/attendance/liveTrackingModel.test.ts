@@ -23,12 +23,27 @@ afterEach(() => vi.useRealTimers());
 
 describe("Live Tracking dashboard UI", () => {
   it("renders accessible filter and map controls and waits for explicit session selection", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(time);
     const page = renderToStaticMarkup(createElement(MemoryRouter, {}, createElement(LiveEmployeeTrackingPanel)));
     for (const label of ["Live Location", "Search employee", "Project", "Department", "Tracking status"]) {
       expect(page).toContain(label);
     }
     expect(page).toContain("Cutoff Reached");
+    expect(page).toContain('aria-label="Location date"');
+    expect(page).toContain('max="2026-11-30"');
+    expect(page).toContain('value="2026-11-30"');
     expect(page).not.toContain("View session history");
+  });
+
+  it("shows a selected historical date in the map picker and caps it at Kolkata Today", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(time);
+    const page = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: ["/live-location?date=2026-11-29"] },
+      createElement(LiveEmployeeTrackingPanel)));
+    expect(page).toContain('aria-label="Location date"');
+    expect(page).toContain('value="2026-11-29"');
+    expect(page).toContain('max="2026-11-30"');
   });
 
   it("combines employee, project, department and status filters", () => {
