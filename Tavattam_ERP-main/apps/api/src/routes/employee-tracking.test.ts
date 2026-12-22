@@ -506,7 +506,12 @@ describe("Business mobile employee tracking", () => {
     const history = await data(s.request(`${tracking}/sessions?date=2026-10-31&employeeId=employee&scope=self`, employee));
     expect(history.sessions).toHaveLength(2);
     expect(history.sessions.map(({ id }: { id: string }) => id)).toEqual([overtime.sessionId, regular.sessionId]);
-    expect(history.sessions.every(({ points }: { points: unknown[] }) => points.length === 1)).toBe(true);
+    expect(history.sessions.map(({ points }: { points: unknown[] }) => points.length)).toEqual([0, 1]);
+    vi.setSystemTime(shiftEnd + 2 * 86_400_000);
+    const nextDay = await data(s.request(`${tracking}/sessions?date=2026-11-01&employeeId=employee&scope=self`, employee));
+    expect(nextDay.sessions[0]).toMatchObject({ id: overtime.sessionId, points: [expect.any(Object)] });
+    expect(nextDay.sessions.every(({ points }: { points: Array<{ recordedAt: string }> }) =>
+      points.every((fix) => fix.recordedAt >= "2026-10-31T18:30:00.000Z"))).toBe(true);
   });
 
   it("7D keeps overnight overtime trackable until actual checkout with a bounded permit", async () => {
@@ -783,6 +788,44 @@ describe("Live employee tracking dashboard", () => {
     expect((await s.request(`${tracking}/live?date=2099-01-01`, s.adminHeaders)).status).toBe(422);
     expect((await s.settings({ employeeIds: [] })).status).toBe(200);
     expect(await data(s.request(historic, s.adminHeaders))).toMatchObject({ items: [{ employeeId: "employee", latestFix: { latitude: 13.08 } }] });
+  });
+
+  it("limits historical markers, cached fixes, punches and overnight points to each Kolkata day", async () => {
+    const s = await setup();
+    await s.verification();
+    await s.settings();
+    const attendanceId = await s.checkIn();
+    const { grant } = await data<{ grant: Grant }>(s.authorize());
+    const before = "2026-10-31T18:29:59.000Z";
+    const after = "2026-10-31T18:30:00.000Z";
+    s.env.DB.raw.prepare(`INSERT INTO employee_tracking_points
+      (id, session_id, employee_id, latitude, longitude, accuracy_meters, recorded_at, received_at, location_source)
+      VALUES (?, ?, 'employee', 13.08, 80.27, 10, ?, ?, 'MOBILE_BACKGROUND'),
+             (?, ?, 'employee', 13.09, 80.27, 10, ?, ?, 'MOBILE_BACKGROUND')`)
+      .run("before-midnight", grant.sessionId, before, before, "after-midnight", grant.sessionId, after, after);
+    s.env.DB.raw.prepare("UPDATE employee_tracking_sessions SET last_location_sample = ? WHERE id = ?")
+      .run(JSON.stringify({ capturedAt: Date.parse(after), receivedAt: after, latitude: 13.1,
+        longitude: 80.27, accuracyMeters: 10 }), grant.sessionId);
+    s.env.DB.raw.prepare(`UPDATE employee_attendance_records SET check_out_time = ?, check_out_latitude = 13.11,
+      check_out_longitude = 80.27, shift_snapshot = json_set(shift_snapshot, '$.originalPunches', json(?)) WHERE id = ?`)
+      .run(after, JSON.stringify({ checkIn: new Date(shiftStart).toISOString(), checkOut: after }), attendanceId);
+    vi.setSystemTime(Date.parse("2026-11-02T08:00:00.000Z"));
+    const previous = await data(s.request(`${tracking}/live?date=2026-10-31`, s.adminHeaders));
+    expect(previous.items[0]).toMatchObject({ attendanceDate: "2026-10-31", attendanceLocation: { kind: "IN" },
+      latestFix: { latitude: 13.08, recordedAt: before } });
+    expect(previous.items[0].attendanceLocation.recordedAt < after).toBe(true);
+    const next = await data(s.request(`${tracking}/live?date=2026-11-01`, s.adminHeaders));
+    expect(next.items[0]).toMatchObject({ attendanceDate: "2026-10-31", attendanceLocation: { kind: "OUT", recordedAt: after },
+      latestFix: { latitude: 13.1, recordedAt: after } });
+    const historyBefore = await data(s.request(`${tracking}/sessions?date=2026-10-31&employeeId=employee`, s.adminHeaders));
+    expect(historyBefore.sessions[0].points.map((fix: { recordedAt: string }) => fix.recordedAt)).toEqual([before]);
+    expect(historyBefore.sessions[0].latestFix.recordedAt).toBe(before);
+    expect(historyBefore.punches.every((punch: { recordedAt: string }) => punch.recordedAt < after)).toBe(true);
+    const historyAfter = await data(s.request(`${tracking}/sessions?date=2026-11-01&employeeId=employee`, s.adminHeaders));
+    expect(historyAfter.sessions[0].points.map((fix: { recordedAt: string }) => fix.recordedAt)).toEqual([after]);
+    expect(historyAfter.sessions[0].latestFix.recordedAt).toBe(after);
+    expect(historyAfter.punches).toMatchObject([{ kind: "OUT", recordedAt: after }]);
+    expect((await s.request(`${tracking}/sessions?date=2099-01-01`, s.adminHeaders)).status).toBe(422);
   });
 
   it("scopes employee records and permitted project boundaries, and keeps office boundaries company-only", async () => {
