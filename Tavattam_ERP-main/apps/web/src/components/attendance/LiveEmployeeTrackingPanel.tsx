@@ -164,7 +164,7 @@ export function LiveEmployeeTrackingPanel({ selfId }: { selfId?: string }) {
           aria-controls="location-map-filters" onClick={() => { setSearchOpen(false); setFiltersOpen(!filtersOpen); }}>
           <SlidersHorizontal size={15} aria-hidden="true" /> Filters
         </Button>
-        <Input type="date" aria-label="Location date" className="h-9 w-[8.75rem] bg-white px-1.5 text-xs shadow-sm [&::-webkit-calendar-picker-indicator]:my-auto [&::-webkit-calendar-picker-indicator]:ml-auto [&::-webkit-calendar-picker-indicator]:mr-0 [&::-webkit-calendar-picker-indicator]:size-4 [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:p-0"
+        <Input type="date" aria-label="Location date" className="h-9 w-[8.75rem] bg-white pl-1.5 pr-10 text-xs shadow-sm [&+button]:left-[calc(8.75rem-2.5rem)] [&+button]:right-auto [&+button]:flex [&+button]:items-center [&+button]:justify-center"
           value={date} min="2000-01-01" max={today} onChange={(event) => {
             const next = event.target.value;
             if (next >= "2000-01-01" && next <= today) changeDate(next);
